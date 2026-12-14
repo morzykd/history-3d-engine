@@ -1,0 +1,15 @@
+{
+  "BUSINESS_NAME": "Prospect Pool & Lanai",
+  "OWNER_FIRST_NAME": "Mike",
+  "OWNER_CELL": "+19045550100",
+  "TWILIO_NUMBER": "+19045550199",
+  "NICHE": "pool",
+  "BOOKING_LINK": "https://calendar.app.google/REPLACE_ME",
+  "PHOTO_UPLOAD_LINK": "https://tally.so/r/REPLACE_ME",
+  "GOOGLE_REVIEW_LINK": "https://g.page/r/REPLACE_ME/review",
+  "REPLY_EMAIL": "office@example.com",
+  "GOOGLE_SHEET_ID": "REPLACE_WITH_SHEET_ID",
+  "N8N_BASE_URL": "https://youragency.app.n8n.cloud",
+  "VAPI_FORWARD_NUMBER": "+19045550188",
+  "REVIEW_LINK_TO_ALL": "yes"
+}

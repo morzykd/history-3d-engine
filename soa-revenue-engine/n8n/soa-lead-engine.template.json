@@ -1,0 +1,2017 @@
+{
+  "name": "SOA Revenue Engine · __BUSINESS_NAME__",
+  "nodes": [
+    {
+      "id": "db7f7dde-24e9-4c40-ad57-25301ddc66ed",
+      "name": "📌 Lane 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -120
+      ],
+      "parameters": {
+        "content": "## 1 · Speed-to-Lead & Missed-Call Text-Back\nFires in ~2–5 sec on: Twilio missed call (Dial action URL), Vapi/Retell end-of-call webhook, or any web form POST.\nTexts the lead, logs to **Leads** tab, alerts the owner.",
+        "width": 380,
+        "height": 260,
+        "color": 4
+      }
+    },
+    {
+      "id": "5d00386a-2fad-4430-aa9b-b91b1411bdb1",
+      "name": "Missed Call (Twilio Dial Action)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -60,
+        -80
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "soa-missed-call",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "c679ef01-f340-4d0f-8baa-4bb78321c82a"
+    },
+    {
+      "id": "2e497994-1cef-4765-934a-c098320af12c",
+      "name": "Reply TwiML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        180,
+        -200
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ ['completed','answered'].includes(($json.body.DialCallStatus || '').toLowerCase()) ? '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Hangup/></Response>' : ('__VAPI_FORWARD_NUMBER__'.startsWith('+') ? '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Dial>__VAPI_FORWARD_NUMBER__</Dial></Response>' : '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say voice=\"Polly.Joanna\">Sorry we missed you! We just sent you a text and will call you right back.</Say><Hangup/></Response>') }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "f06d34b6-e2f3-494a-8d3f-8c17f5b03458",
+      "name": "Web Form / Voice AI Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -60,
+        120
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "soa-lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "f8d1b60b-3e7a-4434-b61a-42b7a6323fc3"
+    },
+    {
+      "id": "bf82b273-3b85-49ca-b7f3-9708b4737838",
+      "name": "Normalize Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const CFG = {\n  business: \"__BUSINESS_NAME__\",\n  owner: \"__OWNER_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",            // E.164, e.g. +19045551212\n  niche: \"__NICHE__\",                     // pool | marine | septic\n  bookingLink: \"__BOOKING_LINK__\",        // Google Calendar appointment page or Cal.com\n  photoLink: \"__PHOTO_UPLOAD_LINK__\",     // Tally/Jotform photo upload form\n  reviewLink: \"__GOOGLE_REVIEW_LINK__\",   // https://g.page/r/XXXX/review\n  replyEmail: \"__REPLY_EMAIL__\",\n  reviewLinkToAll: \"__REVIEW_LINK_TO_ALL__\" !== \"no\", // keep \"yes\" to stay inside Google review policy\n  stormCounties: [\"Duval\",\"St. Johns\",\"Clay\",\"Nassau\",\"Baker\"],\n  approveToken: \"__STORM_APPROVE_TOKEN__\",\n  n8nBase: \"__N8N_BASE_URL__\",            // e.g. https://agency.app.n8n.cloud\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"), // owner-first mode: unanswered calls roll to Sarah\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\n\n\nconst COPY = {\n  pool: {\n    job: \"screen\", jobPlural: \"screens\",\n    textBack: (n) => `Hey ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call, we're out on a cage right now! Quick q so we can help fast: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    formBack: (n) => `Hey ${n}, Sarah here with ${CFG.business}. Got your request! Quick q: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    qualified: (n) => `Perfect, thanks ${n}! Grab any open estimate window here (takes 30 sec): ${CFG.bookingLink}\\nIf you can, snap 2–3 pics of the damage here so we bring the right screen: ${CFG.photoLink}`,\n    react: () => `Hurricane season starts June 1 🌀 Is your pool cage ready? Brittle screens and dried-out spline are the first thing to blow out in a summer storm. We're doing free lanai checks this month. Want one? Reply YES and we'll text you a time.`,\n    storm: (ev) => `${CFG.business}: stay safe out there! With the ${ev} for our area, if your pool cage or lanai takes damage (blown panels, bent doors, debris), reply DAMAGE + a photo and we'll put you on the storm list first. Please stay out from under any bent or leaning cage.`,\n  },\n  marine: {\n    job: \"boat\", jobPlural: \"boats\",\n    textBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Sorry we missed you, we're probably on someone's boat! Is this urgent (won't start / taking on water / bilge running) or routine service? Reply URGENT or ROUTINE.`,\n    formBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Got your service request! Is it urgent (won't start / bilge / taking on water) or routine? Reply URGENT or ROUTINE.`,\n    qualified: (n) => `Got it ${n}. Pick a time for us to come to your slip here: ${CFG.bookingLink}\\nA quick pic of the engine + any warning lights helps us bring the right parts: ${CFG.photoLink}`,\n    react: () => `Spring's here on the river 🚤 Has your outboard had its 100-hour service? Impellers, lower unit fluid, plugs, all done at your slip, no trailering. Reply YES and we'll text you open dates before the spring rush.`,\n    storm: (ev) => `${CFG.business}: with the ${ev} in effect, we're taking storm-prep and post-storm dockside calls now (bilge checks, won't-start, haul-out prep). Reply STORM with your marina + slip and we'll put you on the priority list.`,\n  },\n  septic: {\n    job: \"system\", jobPlural: \"systems\",\n    textBack: (n) => `Hi ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    formBack: (n) => `Hi ${n}, Sarah with ${CFG.business}. Got your request! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    qualified: (n) => `Thanks ${n}! Grab a service window here: ${CFG.bookingLink}\\nIf it's easy, a photo of the alarm box or tank lid helps the tech: ${CFG.photoLink}`,\n    react: () => `It's been about 3 years since your last septic pump-out with us 🚛 Most Florida families need one every 3–5 years, and it's what saves you from a $10k+ drain field. Want us to get you on the schedule? Reply YES.`,\n    storm: (ev) => `${CFG.business}: heavy rain from the ${ev} can flood drain fields and trip pump alarms. If your toilets are slow, your septic alarm is on, or your well has no water, reply HELP and we'll prioritize you. Hold off on laundry until the ground drains.`,\n  },\n}[CFG.niche] || null;\n\nconst out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body || item.json;\n  let phone = \"\", name = \"\", source = \"\", notes = \"\", urgency = \"\", fields = {};\n\n  if (b.CallSid && (b.DialCallStatus !== undefined || b.CallStatus)) {\n    // Twilio Dial action: only text back if the owner did NOT answer\n    const st = String(b.DialCallStatus || b.CallStatus).toLowerCase();\n    if ([\"completed\", \"answered\"].includes(st)) continue;\n    if (CFG.vapiForward) continue; // call rolls to Sarah; her end-of-call webhook texts them instead\n    phone = b.From; name = b.CallerName || \"\"; source = \"missed_call\"; notes = \"Missed call (\" + st + \")\";\n  } else if (b.message && b.message.type === \"end-of-call-report\") {\n    // Vapi end-of-call report\n    const m = b.message; fields = (m.analysis && m.analysis.structuredData) || {};\n    phone = fields.phone || (m.call && m.call.customer && m.call.customer.number) || (m.customer && m.customer.number);\n    name = fields.name || \"\"; source = \"voice_ai\"; notes = (m.analysis && m.analysis.summary) || \"\";\n    urgency = fields.urgency || fields.emergency_status || \"\";\n  } else if (b.event === \"call_analyzed\" && b.call) {\n    // Retell call_analyzed\n    const c = b.call; fields = (c.call_analysis && c.call_analysis.custom_analysis_data) || {};\n    phone = fields.phone || c.from_number; name = fields.name || \"\"; source = \"voice_ai\";\n    notes = (c.call_analysis && c.call_analysis.call_summary) || \"\"; urgency = fields.urgency || fields.emergency_status || \"\";\n  } else {\n    // Generic web form (Webflow, WordPress/Gravity Forms, Facebook Lead Ads via Zap, etc.)\n    phone = b.phone || b.Phone || b.phone_number; name = b.name || b.full_name || [b.first_name, b.last_name].filter(Boolean).join(\" \");\n    source = b.source || \"web_form\"; notes = b.message || b.notes || \"\";\n  }\n  phone = e164(phone);\n  if (!phone || phone === CFG.ownerCell) continue;\n\n  const fromVoice = source === \"voice_ai\";\n  const booked = fields.booked === true;\n  const smsBody = fromVoice\n    ? (booked\n        ? `Hey ${first(name)}, it's Sarah with ${CFG.business}. You're all set for ${fields.estimate_window || fields.service_window || \"your appointment\"} ✅ If you can, send a couple of photos here so we show up ready: ${CFG.photoLink}`\n        : (name ? COPY.qualified(first(name)) : COPY.textBack(first(name))))\n    : (source === \"missed_call\" ? COPY.textBack(first(name)) : COPY.formBack(first(name)));\n\n  const urgentFlag = /emergency|urgent|structural/i.test(urgency) ? \"🚨 URGENT \" : \"\";\n  out.push({ json: {\n    phone, name, source, notes, urgency,\n    stage: fromVoice ? (booked ? \"booked\" : (name ? \"booking_sent\" : \"qualifying\")) : \"qualifying\",\n    smsBody,\n    ownerAlert: `${urgentFlag}New ${source.replace(\"_\", \" \")} lead: ${name || \"Unknown\"} ${phone}${fields.neighborhood ? \" · \" + fields.neighborhood : \"\"}${fields.address ? \" · \" + fields.address : \"\"}${fields.location ? \" · \" + fields.location : \"\"}\\n${String(notes).slice(0, 300)}`,\n    created_at: now(),\n    details: JSON.stringify(fields),\n  }});\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "90ebae3f-3604-44c7-9c57-b6a4c2d505e2",
+      "name": "Text-Back Lead",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        520,
+        -120
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.smsBody }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c07dd10b-bd1a-4491-8e0f-fe2ee512f08c",
+      "name": "Alert Owner (New Lead)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        520,
+        40
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "__OWNER_CELL__",
+        "message": "={{ $json.ownerAlert }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a652fb49-4311-416e-bbaf-a79438a04b67",
+      "name": "Log Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        520,
+        200
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $json.phone }}",
+            "name": "={{ $json.name }}",
+            "source": "={{ $json.source }}",
+            "stage": "={{ $json.stage }}",
+            "urgency": "={{ $json.urgency }}",
+            "notes": "={{ $json.notes }}",
+            "details": "={{ $json.details }}",
+            "created_at": "={{ $json.created_at }}",
+            "updated_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [
+            "phone"
+          ],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgency",
+              "displayName": "urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "a63b0625-2134-4eae-9670-e642bb82d787",
+      "name": "📌 Lane 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        440
+      ],
+      "parameters": {
+        "content": "## 2 · Inbound SMS Brain\nTwilio number → Messaging webhook → here.\nState machine on the lead's `stage`:\n- qualifying → send booking + photo link\n- quote_sent → YES/NO closes the ghost chase\n- review_pending → 4–5★ review link / 1–3★ private owner alert\n- reactivation_sent / storm → booking link\nAnything else → forwarded to the owner.",
+        "width": 380,
+        "height": 320,
+        "color": 4
+      }
+    },
+    {
+      "id": "53ec2863-e735-4cf7-9d61-b3a9d6b96e18",
+      "name": "Inbound SMS (Twilio)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -60,
+        560
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "soa-sms-inbound",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "bd688052-d3c0-42cd-96bb-f27207cea4fb"
+    },
+    {
+      "id": "891f7118-7056-4874-b1a7-df2f15dc2f37",
+      "name": "Empty TwiML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        180,
+        400
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ee713707-0bc9-4385-9a76-e4a87f01199d",
+      "name": "Find Lead By Phone",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        180,
+        560
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "phone",
+              "lookupValue": "={{ $json.body.From }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "a5b2535c-b682-42b2-afa2-b0e863e47973",
+      "name": "Decide Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        560
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const CFG = {\n  business: \"__BUSINESS_NAME__\",\n  owner: \"__OWNER_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",            // E.164, e.g. +19045551212\n  niche: \"__NICHE__\",                     // pool | marine | septic\n  bookingLink: \"__BOOKING_LINK__\",        // Google Calendar appointment page or Cal.com\n  photoLink: \"__PHOTO_UPLOAD_LINK__\",     // Tally/Jotform photo upload form\n  reviewLink: \"__GOOGLE_REVIEW_LINK__\",   // https://g.page/r/XXXX/review\n  replyEmail: \"__REPLY_EMAIL__\",\n  reviewLinkToAll: \"__REVIEW_LINK_TO_ALL__\" !== \"no\", // keep \"yes\" to stay inside Google review policy\n  stormCounties: [\"Duval\",\"St. Johns\",\"Clay\",\"Nassau\",\"Baker\"],\n  approveToken: \"__STORM_APPROVE_TOKEN__\",\n  n8nBase: \"__N8N_BASE_URL__\",            // e.g. https://agency.app.n8n.cloud\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"), // owner-first mode: unanswered calls roll to Sarah\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\n\n\nconst COPY = {\n  pool: {\n    job: \"screen\", jobPlural: \"screens\",\n    textBack: (n) => `Hey ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call, we're out on a cage right now! Quick q so we can help fast: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    formBack: (n) => `Hey ${n}, Sarah here with ${CFG.business}. Got your request! Quick q: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    qualified: (n) => `Perfect, thanks ${n}! Grab any open estimate window here (takes 30 sec): ${CFG.bookingLink}\\nIf you can, snap 2–3 pics of the damage here so we bring the right screen: ${CFG.photoLink}`,\n    react: () => `Hurricane season starts June 1 🌀 Is your pool cage ready? Brittle screens and dried-out spline are the first thing to blow out in a summer storm. We're doing free lanai checks this month. Want one? Reply YES and we'll text you a time.`,\n    storm: (ev) => `${CFG.business}: stay safe out there! With the ${ev} for our area, if your pool cage or lanai takes damage (blown panels, bent doors, debris), reply DAMAGE + a photo and we'll put you on the storm list first. Please stay out from under any bent or leaning cage.`,\n  },\n  marine: {\n    job: \"boat\", jobPlural: \"boats\",\n    textBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Sorry we missed you, we're probably on someone's boat! Is this urgent (won't start / taking on water / bilge running) or routine service? Reply URGENT or ROUTINE.`,\n    formBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Got your service request! Is it urgent (won't start / bilge / taking on water) or routine? Reply URGENT or ROUTINE.`,\n    qualified: (n) => `Got it ${n}. Pick a time for us to come to your slip here: ${CFG.bookingLink}\\nA quick pic of the engine + any warning lights helps us bring the right parts: ${CFG.photoLink}`,\n    react: () => `Spring's here on the river 🚤 Has your outboard had its 100-hour service? Impellers, lower unit fluid, plugs, all done at your slip, no trailering. Reply YES and we'll text you open dates before the spring rush.`,\n    storm: (ev) => `${CFG.business}: with the ${ev} in effect, we're taking storm-prep and post-storm dockside calls now (bilge checks, won't-start, haul-out prep). Reply STORM with your marina + slip and we'll put you on the priority list.`,\n  },\n  septic: {\n    job: \"system\", jobPlural: \"systems\",\n    textBack: (n) => `Hi ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    formBack: (n) => `Hi ${n}, Sarah with ${CFG.business}. Got your request! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    qualified: (n) => `Thanks ${n}! Grab a service window here: ${CFG.bookingLink}\\nIf it's easy, a photo of the alarm box or tank lid helps the tech: ${CFG.photoLink}`,\n    react: () => `It's been about 3 years since your last septic pump-out with us 🚛 Most Florida families need one every 3–5 years, and it's what saves you from a $10k+ drain field. Want us to get you on the schedule? Reply YES.`,\n    storm: (ev) => `${CFG.business}: heavy rain from the ${ev} can flood drain fields and trip pump alarms. If your toilets are slow, your septic alarm is on, or your well has no water, reply HELP and we'll prioritize you. Hold off on laundry until the ground drains.`,\n  },\n}[CFG.niche] || null;\n\nconst inbound = $('Inbound SMS (Twilio)').first().json.body;\nconst from = e164(inbound.From);\nconst text = String(inbound.Body || \"\").trim();\nconst t = text.toLowerCase();\nconst rows = $input.all().map(i => i.json).filter(r => r && r.phone);\nconst lead = rows[rows.length - 1] || { phone: from, name: \"\", stage: \"unknown\" };\nconst n = first(lead.name);\nlet reply = \"\", ownerAlert = \"\", stage = lead.stage, status = lead.status || \"\";\n\n// Carrier-level STOP is handled by Twilio Advanced Opt-Out automatically. We just record it.\nif (/^(stop|stopall|unsubscribe|cancel|end|quit)$/i.test(text)) {\n  stage = \"dnc\"; status = \"opted_out\";\n} else if (from === CFG.ownerCell) {\n  // ignore owner texting the business line\n} else if (lead.stage === \"qualifying\") {\n  reply = COPY.qualified(n); stage = \"booking_sent\";\n  const hot = /^(3|urgent|emergency)\\b/i.test(t) || /storm|water|sink|backup|alarm|no water/i.test(t);\n  ownerAlert = `${hot ? \"🚨 HOT \" : \"\"}${lead.name || from} replied: \"${text}\". Booking link sent.`;\n} else if (lead.stage === \"quote_sent\" || lead.stage === \"ghost_closed\") {\n  if (/^(y|yes|yeah|yep|sure|ok|okay|let'?s do it|go ahead|book)/i.test(t)) {\n    reply = `Awesome, ${n}! 🙌 ${CFG.owner} will call you today to lock in the date.`;\n    stage = \"won_pending\"; status = \"recovered\";\n    ownerAlert = `💰 GHOST QUOTE RECOVERED: ${lead.name || from} said YES to quote ${lead.quote_amount ? \"$\" + lead.quote_amount : \"\"}. Call them now: ${from}`;\n  } else if (/^(n|no|nope|not now|pass|went with|chose)/i.test(t)) {\n    reply = `No worries at all, ${n}. Thanks for letting us know! If anything changes, just text this number.`;\n    stage = \"lost\"; status = \"closed_lost\";\n    ownerAlert = `Quote closed-lost: ${lead.name || from}. Reason: \"${text}\"`;\n  } else {\n    ownerAlert = `💬 Quote reply from ${lead.name || from}: \"${text}\". Needs a human.`;\n  }\n} else if (lead.stage === \"review_pending\") {\n  const m = t.match(/[1-5]/); const stars = m ? Number(m[0]) : null;\n  if (stars >= 4) {\n    reply = `That made our day, ${n}! 🙏 Would you mind sharing that on Google? It takes 30 seconds and helps a local business a ton: ${CFG.reviewLink}`;\n    stage = \"review_link_sent\"; status = stars + \"_star\";\n  } else if (stars) {\n    reply = `I'm really sorry it wasn't a 5-star experience, ${n}. ${CFG.owner} is going to call you personally today to make it right. What could we have done better?`\n      + (CFG.reviewLinkToAll ? `\\n(You're always welcome to leave a public review too: ${CFG.reviewLink})` : \"\");\n    stage = \"feedback_pending\"; status = stars + \"_star\";\n    ownerAlert = `⚠️ UNHAPPY CUSTOMER (${stars}★): ${lead.name || from} ${from}. Call them TODAY before they post anywhere.`;\n  } else {\n    ownerAlert = `💬 Review-request reply from ${lead.name || from}: \"${text}\"`;\n  }\n} else if (lead.stage === \"feedback_pending\") {\n  reply = `Thank you for telling us, ${n}. ${CFG.owner} has your note and will reach out today.`;\n  stage = \"feedback_received\";\n  ownerAlert = `📝 Private feedback from ${lead.name || from}: \"${text}\"`;\n} else if (lead.stage === \"reactivation_sent\" || lead.stage === \"storm_sent\") {\n  if (/^(y|yes|yeah|sure|ok|damage|storm|help|emergency)/i.test(t)) {\n    reply = COPY.qualified(n); stage = \"booking_sent\";\n    ownerAlert = `🔁 ${lead.stage === \"storm_sent\" ? \"STORM\" : \"REACTIVATION\"} reply from ${lead.name || from}: \"${text}\". Booking link sent.`;\n  } else {\n    ownerAlert = `💬 Reply from ${lead.name || from}: \"${text}\"`;\n  }\n} else {\n  ownerAlert = `💬 Text to business line from ${lead.name || from}: \"${text}\"`;\n  if (lead.stage === \"unknown\") { stage = \"qualifying\"; reply = COPY.formBack(\"there\"); }\n}\nreturn [{ json: { phone: from, name: lead.name || \"\", reply, ownerAlert, stage, status, last_reply: text, updated_at: now() } }];"
+      }
+    },
+    {
+      "id": "3ae8c936-fdc4-4a4b-9244-b2682b587213",
+      "name": "Has Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "65593d13-e0fc-491e-aa9e-f4817b486aec",
+              "leftValue": "={{ $json.reply }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "aab57486-bc8b-4e61-8dad-74e914262a91",
+      "name": "Send Reply",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        420
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.reply }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c1a379dd-6099-4918-bf7f-c37d0a6dc808",
+      "name": "Has Owner Alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        580
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "bd664100-cb59-4429-ba72-e471b4bf7a45",
+              "leftValue": "={{ $json.ownerAlert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d7d38c23-760d-42a2-8fcd-9233795bd244",
+      "name": "Alert Owner (Reply)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        580
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "__OWNER_CELL__",
+        "message": "={{ $json.ownerAlert }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7f9c270b-3c83-4ef4-a49c-da001e1f2207",
+      "name": "Update Lead Stage",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        740
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $json.phone }}",
+            "stage": "={{ $json.stage }}",
+            "status": "={{ $json.status }}",
+            "last_reply": "={{ $json.last_reply }}",
+            "updated_at": "={{ $json.updated_at }}"
+          },
+          "matchingColumns": [
+            "phone"
+          ],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reply",
+              "displayName": "last_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "8800257f-3ed9-400c-97b3-9e5954252ba4",
+      "name": "📌 Lane 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        1000
+      ],
+      "parameters": {
+        "content": "## 3 · Job Status → 5-Star Review Sniper\nPOST from Jobber / Housecall Pro / ServiceTitan (via Zapier/Make) or a Google Sheets button:\n`{ phone, name, email, status: \"quote_sent\" | \"won\" | \"lost\" | \"complete\", quote_amount }`\n**complete** → texts \"rate us 1–5\". The reply is handled by Lane 2.",
+        "width": 380,
+        "height": 280,
+        "color": 4
+      }
+    },
+    {
+      "id": "546242e4-6e4d-458b-94f4-fcda076eab3a",
+      "name": "Job Status Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -60,
+        1120
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "soa-job-status",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "f67a8e1e-0c57-45d3-bdc8-8d32db3e7a6f"
+    },
+    {
+      "id": "b93828eb-332e-4b3a-a5c1-39d99f614073",
+      "name": "Route Job Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        180,
+        1120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const CFG = {\n  business: \"__BUSINESS_NAME__\",\n  owner: \"__OWNER_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",            // E.164, e.g. +19045551212\n  niche: \"__NICHE__\",                     // pool | marine | septic\n  bookingLink: \"__BOOKING_LINK__\",        // Google Calendar appointment page or Cal.com\n  photoLink: \"__PHOTO_UPLOAD_LINK__\",     // Tally/Jotform photo upload form\n  reviewLink: \"__GOOGLE_REVIEW_LINK__\",   // https://g.page/r/XXXX/review\n  replyEmail: \"__REPLY_EMAIL__\",\n  reviewLinkToAll: \"__REVIEW_LINK_TO_ALL__\" !== \"no\", // keep \"yes\" to stay inside Google review policy\n  stormCounties: [\"Duval\",\"St. Johns\",\"Clay\",\"Nassau\",\"Baker\"],\n  approveToken: \"__STORM_APPROVE_TOKEN__\",\n  n8nBase: \"__N8N_BASE_URL__\",            // e.g. https://agency.app.n8n.cloud\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"), // owner-first mode: unanswered calls roll to Sarah\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\n\n\nconst COPY = {\n  pool: {\n    job: \"screen\", jobPlural: \"screens\",\n    textBack: (n) => `Hey ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call, we're out on a cage right now! Quick q so we can help fast: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    formBack: (n) => `Hey ${n}, Sarah here with ${CFG.business}. Got your request! Quick q: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    qualified: (n) => `Perfect, thanks ${n}! Grab any open estimate window here (takes 30 sec): ${CFG.bookingLink}\\nIf you can, snap 2–3 pics of the damage here so we bring the right screen: ${CFG.photoLink}`,\n    react: () => `Hurricane season starts June 1 🌀 Is your pool cage ready? Brittle screens and dried-out spline are the first thing to blow out in a summer storm. We're doing free lanai checks this month. Want one? Reply YES and we'll text you a time.`,\n    storm: (ev) => `${CFG.business}: stay safe out there! With the ${ev} for our area, if your pool cage or lanai takes damage (blown panels, bent doors, debris), reply DAMAGE + a photo and we'll put you on the storm list first. Please stay out from under any bent or leaning cage.`,\n  },\n  marine: {\n    job: \"boat\", jobPlural: \"boats\",\n    textBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Sorry we missed you, we're probably on someone's boat! Is this urgent (won't start / taking on water / bilge running) or routine service? Reply URGENT or ROUTINE.`,\n    formBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Got your service request! Is it urgent (won't start / bilge / taking on water) or routine? Reply URGENT or ROUTINE.`,\n    qualified: (n) => `Got it ${n}. Pick a time for us to come to your slip here: ${CFG.bookingLink}\\nA quick pic of the engine + any warning lights helps us bring the right parts: ${CFG.photoLink}`,\n    react: () => `Spring's here on the river 🚤 Has your outboard had its 100-hour service? Impellers, lower unit fluid, plugs, all done at your slip, no trailering. Reply YES and we'll text you open dates before the spring rush.`,\n    storm: (ev) => `${CFG.business}: with the ${ev} in effect, we're taking storm-prep and post-storm dockside calls now (bilge checks, won't-start, haul-out prep). Reply STORM with your marina + slip and we'll put you on the priority list.`,\n  },\n  septic: {\n    job: \"system\", jobPlural: \"systems\",\n    textBack: (n) => `Hi ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    formBack: (n) => `Hi ${n}, Sarah with ${CFG.business}. Got your request! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    qualified: (n) => `Thanks ${n}! Grab a service window here: ${CFG.bookingLink}\\nIf it's easy, a photo of the alarm box or tank lid helps the tech: ${CFG.photoLink}`,\n    react: () => `It's been about 3 years since your last septic pump-out with us 🚛 Most Florida families need one every 3–5 years, and it's what saves you from a $10k+ drain field. Want us to get you on the schedule? Reply YES.`,\n    storm: (ev) => `${CFG.business}: heavy rain from the ${ev} can flood drain fields and trip pump alarms. If your toilets are slow, your septic alarm is on, or your well has no water, reply HELP and we'll prioritize you. Hold off on laundry until the ground drains.`,\n  },\n}[CFG.niche] || null;\n\nconst b = $input.first().json.body || $input.first().json;\nconst phone = e164(b.phone || b.customer_phone);\nconst status = String(b.status || \"\").toLowerCase();\nif (!phone || !status) return [];\nconst n = first(b.name || b.customer_name);\nlet stage = status, sms = \"\";\nif (status === \"complete\" || status === \"completed\" || status === \"job_complete\") {\n  stage = \"review_pending\";\n  sms = `Hi ${n}, it's Sarah with ${CFG.business}. Thanks for trusting us with your ${COPY.job}! Quick favor: on a scale of 1–5, how did ${CFG.owner} and the crew do? Just reply with a number.`;\n} else if (status === \"quote_sent\") {\n  stage = \"quote_sent\";\n}\nreturn [{ json: {\n  phone, name: b.name || b.customer_name || \"\", email: b.email || \"\", stage,\n  quote_amount: b.quote_amount || b.amount || \"\", quote_sent_at: status === \"quote_sent\" ? now() : \"\",\n  chase_step: status === \"quote_sent\" ? \"0\" : \"\", sms, updated_at: now(),\n}}];"
+      }
+    },
+    {
+      "id": "a296ca23-2647-4475-b19d-74c814c26646",
+      "name": "Review Request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        420,
+        1040
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "da641091-5cb3-4d80-b41d-9a45245f5fcb",
+              "leftValue": "={{ $json.sms }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6eff7fe9-8638-464e-b27b-310afc50426e",
+      "name": "Send Rating Request",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        660,
+        1040
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.sms }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2915199b-2899-46d5-bcef-0c55df5b26c5",
+      "name": "Upsert Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        1220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Drop blank fields so we never overwrite good data with \"\"\nreturn $input.all().map(i => ({ json: Object.fromEntries(Object.entries(i.json).filter(([k, v]) => v !== \"\" && k !== \"sms\")) }));"
+      }
+    },
+    {
+      "id": "80213f3f-c3af-4953-a4ee-71d62480de75",
+      "name": "Write Job To Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        1220
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "phone"
+          ],
+          "schema": []
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "487ef8c3-7204-4305-9683-4427edaf634b",
+      "name": "📌 Lane 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        1480
+      ],
+      "parameters": {
+        "content": "## 4 · 21-Day Ghost Quote Chaser\nRuns daily 10:15am ET. For every lead with `stage = quote_sent`, sends the next touch on Day 2, 5, 10, 21 (SMS + email when we have one).\nStops the moment they reply (Lane 2 flips the stage). After Day 21 → `ghost_closed`.",
+        "width": 380,
+        "height": 260,
+        "color": 4
+      }
+    },
+    {
+      "id": "75e582d3-c85d-4d4b-b76c-d8a4f27879d3",
+      "name": "Daily 10:15am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        1600
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "611eeebf-e057-4a26-9939-4dff6b64ec39",
+      "name": "Read Open Quotes",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        180,
+        1600
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "stage",
+              "lookupValue": "quote_sent"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "5cf610ed-a1ca-449c-9454-5fba6b55d825",
+      "name": "Pick Due Follow-Ups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        1600
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const CFG = {\n  business: \"__BUSINESS_NAME__\",\n  owner: \"__OWNER_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",            // E.164, e.g. +19045551212\n  niche: \"__NICHE__\",                     // pool | marine | septic\n  bookingLink: \"__BOOKING_LINK__\",        // Google Calendar appointment page or Cal.com\n  photoLink: \"__PHOTO_UPLOAD_LINK__\",     // Tally/Jotform photo upload form\n  reviewLink: \"__GOOGLE_REVIEW_LINK__\",   // https://g.page/r/XXXX/review\n  replyEmail: \"__REPLY_EMAIL__\",\n  reviewLinkToAll: \"__REVIEW_LINK_TO_ALL__\" !== \"no\", // keep \"yes\" to stay inside Google review policy\n  stormCounties: [\"Duval\",\"St. Johns\",\"Clay\",\"Nassau\",\"Baker\"],\n  approveToken: \"__STORM_APPROVE_TOKEN__\",\n  n8nBase: \"__N8N_BASE_URL__\",            // e.g. https://agency.app.n8n.cloud\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"), // owner-first mode: unanswered calls roll to Sarah\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\n\n\nconst COPY = {\n  pool: {\n    job: \"screen\", jobPlural: \"screens\",\n    textBack: (n) => `Hey ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call, we're out on a cage right now! Quick q so we can help fast: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    formBack: (n) => `Hey ${n}, Sarah here with ${CFG.business}. Got your request! Quick q: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    qualified: (n) => `Perfect, thanks ${n}! Grab any open estimate window here (takes 30 sec): ${CFG.bookingLink}\\nIf you can, snap 2–3 pics of the damage here so we bring the right screen: ${CFG.photoLink}`,\n    react: () => `Hurricane season starts June 1 🌀 Is your pool cage ready? Brittle screens and dried-out spline are the first thing to blow out in a summer storm. We're doing free lanai checks this month. Want one? Reply YES and we'll text you a time.`,\n    storm: (ev) => `${CFG.business}: stay safe out there! With the ${ev} for our area, if your pool cage or lanai takes damage (blown panels, bent doors, debris), reply DAMAGE + a photo and we'll put you on the storm list first. Please stay out from under any bent or leaning cage.`,\n  },\n  marine: {\n    job: \"boat\", jobPlural: \"boats\",\n    textBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Sorry we missed you, we're probably on someone's boat! Is this urgent (won't start / taking on water / bilge running) or routine service? Reply URGENT or ROUTINE.`,\n    formBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Got your service request! Is it urgent (won't start / bilge / taking on water) or routine? Reply URGENT or ROUTINE.`,\n    qualified: (n) => `Got it ${n}. Pick a time for us to come to your slip here: ${CFG.bookingLink}\\nA quick pic of the engine + any warning lights helps us bring the right parts: ${CFG.photoLink}`,\n    react: () => `Spring's here on the river 🚤 Has your outboard had its 100-hour service? Impellers, lower unit fluid, plugs, all done at your slip, no trailering. Reply YES and we'll text you open dates before the spring rush.`,\n    storm: (ev) => `${CFG.business}: with the ${ev} in effect, we're taking storm-prep and post-storm dockside calls now (bilge checks, won't-start, haul-out prep). Reply STORM with your marina + slip and we'll put you on the priority list.`,\n  },\n  septic: {\n    job: \"system\", jobPlural: \"systems\",\n    textBack: (n) => `Hi ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    formBack: (n) => `Hi ${n}, Sarah with ${CFG.business}. Got your request! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    qualified: (n) => `Thanks ${n}! Grab a service window here: ${CFG.bookingLink}\\nIf it's easy, a photo of the alarm box or tank lid helps the tech: ${CFG.photoLink}`,\n    react: () => `It's been about 3 years since your last septic pump-out with us 🚛 Most Florida families need one every 3–5 years, and it's what saves you from a $10k+ drain field. Want us to get you on the schedule? Reply YES.`,\n    storm: (ev) => `${CFG.business}: heavy rain from the ${ev} can flood drain fields and trip pump alarms. If your toilets are slow, your septic alarm is on, or your well has no water, reply HELP and we'll prioritize you. Hold off on laundry until the ground drains.`,\n  },\n}[CFG.niche] || null;\n\nconst SCHEDULE = [2, 5, 10, 21];\nconst amt = (r) => r.quote_amount ? \" for $\" + Number(String(r.quote_amount).replace(/[^0-9.]/g, \"\")).toLocaleString() : \"\";\nconst TOUCH = {\n  2:  (r) => ({ sms: `Hey ${first(r.name)}, it's Sarah with ${CFG.business}. Just making sure your estimate${amt(r)} came through okay. Any questions I can answer?`,\n               subject: `Your ${CFG.business} estimate`,\n               email: `Hi ${first(r.name)},\\n\\nJust checking that your estimate${amt(r)} came through okay. If you have any questions about materials, timing, or anything else, just reply to this email or text us.\\n\\nThanks,\\nSarah\\n${CFG.business}` }),\n  5:  (r) => ({ sms: `Hi ${first(r.name)}! Our schedule's filling up for the next couple weeks. Want me to hold a spot for your ${COPY.job} job? Just reply YES and ${CFG.owner} will lock it in.`,\n               subject: `Holding a spot for you?`,\n               email: `Hi ${first(r.name)},\\n\\nOur schedule is filling up for the next couple of weeks. If you'd like us to hold a spot for your project, just reply YES (here or by text) and ${CFG.owner} will lock in a date.\\n\\nSarah\\n${CFG.business}` }),\n  10: (r) => ({ sms: `Hey ${first(r.name)}, ${CFG.owner} asked me to check in. If price is the hang-up, he's happy to walk through options (phasing the work, different materials). Want a quick call? Reply YES or NO.`,\n               subject: `A few options on your estimate`,\n               email: `Hi ${first(r.name)},\\n\\n${CFG.owner} asked me to reach out. If the number on your estimate is the hang-up, there are usually options: phasing the work, different materials, or tackling the most urgent part first. Happy to walk through it on a quick call.\\n\\nJust reply YES or NO so we know where you stand.\\n\\nSarah\\n${CFG.business}` }),\n  21: (r) => ({ sms: `Hi ${first(r.name)}, I don't want to keep bugging you, so this'll be my last text about your estimate. Should I close it out, or are you still thinking it over? A quick YES or NO either way is totally fine 🙂`,\n               subject: `Should I close out your estimate?`,\n               email: `Hi ${first(r.name)},\\n\\nI don't want to keep filling your inbox, so this is my last note about your estimate${amt(r)}. Should I close it out, or are you still deciding? A quick YES or NO is totally fine.\\n\\nThanks either way,\\nSarah\\n${CFG.business}` }),\n};\nconst out = [];\nfor (const r of $input.all().map(i => i.json)) {\n  if (!r.phone || r.stage !== \"quote_sent\" || !r.quote_sent_at) continue;\n  const days = Math.floor((Date.now() - new Date(r.quote_sent_at).getTime()) / 86400000);\n  const step = Number(r.chase_step || 0);\n  if (step >= 21) {\n    if (days >= 24) out.push({ json: { phone: r.phone, stage: \"ghost_closed\", chase_step: \"21\", sms: \"\", email: \"\", subject: \"\", to_email: \"\" } });\n    continue;\n  }\n  const next = SCHEDULE.find(d => d > step);\n  if (!next || days < next) continue;\n  const c = TOUCH[next](r);\n  out.push({ json: { phone: r.phone, stage: \"quote_sent\", chase_step: String(next), sms: c.sms, subject: c.subject, email: c.email, to_email: r.email || \"\", updated_at: now() } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "78a170cb-463b-4e7c-82ff-0bd7c31ad2d8",
+      "name": "Has SMS Touch?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1440
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "0a2edaa1-4700-4741-b072-5f9a0fba6e67",
+              "leftValue": "={{ $json.sms }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "52fdc3dc-dcf3-47c5-bff3-7c87d51cb4c9",
+      "name": "Send Chase SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        1440
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.sms }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "ae4d64d0-c9be-4b9c-84fb-fb958ee9e42b",
+      "name": "Has Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "3f36c637-7dfe-484a-ad5b-5f8b292f7425",
+              "leftValue": "={{ $json.to_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0248cb98-3a89-44fb-b6ac-faad32a08a40",
+      "name": "Send Chase Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        1600
+      ],
+      "parameters": {
+        "fromEmail": "__REPLY_EMAIL__",
+        "toEmail": "={{ $json.to_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.email }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "__REPLY_EMAIL__"
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "__SMTP_CRED_ID__",
+          "name": "SMTP (client email)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4da4b1b8-8178-4e20-8d95-f8d3cc3a9949",
+      "name": "Save Chase Step",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        1760
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $json.phone }}",
+            "stage": "={{ $json.stage }}",
+            "chase_step": "={{ $json.chase_step }}",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "phone"
+          ],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "chase_step",
+              "displayName": "chase_step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "49f08164-a4fe-48a8-a9fe-d33f534b77fe",
+      "name": "📌 Lane 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        1980
+      ],
+      "parameters": {
+        "content": "## 5 · Past-Customer Reactivation\nWeekly Tue 11:20am ET (or click ▶ on the manual trigger).\n- **pool**: Apr 15–Jun 15 pre-hurricane lanai check\n- **marine**: Feb–Apr spring prep\n- **septic**: rolling, 33+ months since last pump-out\nOnly texts `sms_opt_in = yes`, never DNC, max once / 300 days.",
+        "width": 380,
+        "height": 280,
+        "color": 4
+      }
+    },
+    {
+      "id": "0183aafc-3f3d-46cd-99f1-25825c0cf2b4",
+      "name": "Weekly Tue 11:20am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        2020
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "20 11 * * 2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e596ede2-f5c7-4044-9749-8fcddb4ba39a",
+      "name": "Run Blast Now (Manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        2180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "31c1c272-8f5c-4701-96ee-b1af29a8187b",
+      "name": "Read Past Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        180,
+        2100
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Customers",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d04232e8-d716-426e-904f-82d69a5261f7",
+      "name": "Pick Dormant Customers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        2100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const CFG = {\n  business: \"__BUSINESS_NAME__\",\n  owner: \"__OWNER_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",            // E.164, e.g. +19045551212\n  niche: \"__NICHE__\",                     // pool | marine | septic\n  bookingLink: \"__BOOKING_LINK__\",        // Google Calendar appointment page or Cal.com\n  photoLink: \"__PHOTO_UPLOAD_LINK__\",     // Tally/Jotform photo upload form\n  reviewLink: \"__GOOGLE_REVIEW_LINK__\",   // https://g.page/r/XXXX/review\n  replyEmail: \"__REPLY_EMAIL__\",\n  reviewLinkToAll: \"__REVIEW_LINK_TO_ALL__\" !== \"no\", // keep \"yes\" to stay inside Google review policy\n  stormCounties: [\"Duval\",\"St. Johns\",\"Clay\",\"Nassau\",\"Baker\"],\n  approveToken: \"__STORM_APPROVE_TOKEN__\",\n  n8nBase: \"__N8N_BASE_URL__\",            // e.g. https://agency.app.n8n.cloud\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"), // owner-first mode: unanswered calls roll to Sarah\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\n\n\nconst COPY = {\n  pool: {\n    job: \"screen\", jobPlural: \"screens\",\n    textBack: (n) => `Hey ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call, we're out on a cage right now! Quick q so we can help fast: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    formBack: (n) => `Hey ${n}, Sarah here with ${CFG.business}. Got your request! Quick q: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    qualified: (n) => `Perfect, thanks ${n}! Grab any open estimate window here (takes 30 sec): ${CFG.bookingLink}\\nIf you can, snap 2–3 pics of the damage here so we bring the right screen: ${CFG.photoLink}`,\n    react: () => `Hurricane season starts June 1 🌀 Is your pool cage ready? Brittle screens and dried-out spline are the first thing to blow out in a summer storm. We're doing free lanai checks this month. Want one? Reply YES and we'll text you a time.`,\n    storm: (ev) => `${CFG.business}: stay safe out there! With the ${ev} for our area, if your pool cage or lanai takes damage (blown panels, bent doors, debris), reply DAMAGE + a photo and we'll put you on the storm list first. Please stay out from under any bent or leaning cage.`,\n  },\n  marine: {\n    job: \"boat\", jobPlural: \"boats\",\n    textBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Sorry we missed you, we're probably on someone's boat! Is this urgent (won't start / taking on water / bilge running) or routine service? Reply URGENT or ROUTINE.`,\n    formBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Got your service request! Is it urgent (won't start / bilge / taking on water) or routine? Reply URGENT or ROUTINE.`,\n    qualified: (n) => `Got it ${n}. Pick a time for us to come to your slip here: ${CFG.bookingLink}\\nA quick pic of the engine + any warning lights helps us bring the right parts: ${CFG.photoLink}`,\n    react: () => `Spring's here on the river 🚤 Has your outboard had its 100-hour service? Impellers, lower unit fluid, plugs, all done at your slip, no trailering. Reply YES and we'll text you open dates before the spring rush.`,\n    storm: (ev) => `${CFG.business}: with the ${ev} in effect, we're taking storm-prep and post-storm dockside calls now (bilge checks, won't-start, haul-out prep). Reply STORM with your marina + slip and we'll put you on the priority list.`,\n  },\n  septic: {\n    job: \"system\", jobPlural: \"systems\",\n    textBack: (n) => `Hi ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    formBack: (n) => `Hi ${n}, Sarah with ${CFG.business}. Got your request! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    qualified: (n) => `Thanks ${n}! Grab a service window here: ${CFG.bookingLink}\\nIf it's easy, a photo of the alarm box or tank lid helps the tech: ${CFG.photoLink}`,\n    react: () => `It's been about 3 years since your last septic pump-out with us 🚛 Most Florida families need one every 3–5 years, and it's what saves you from a $10k+ drain field. Want us to get you on the schedule? Reply YES.`,\n    storm: (ev) => `${CFG.business}: heavy rain from the ${ev} can flood drain fields and trip pump alarms. If your toilets are slow, your septic alarm is on, or your well has no water, reply HELP and we'll prioritize you. Hold off on laundry until the ground drains.`,\n  },\n}[CFG.niche] || null;\n\nconst today = new Date(); const m = today.getMonth() + 1; const d = today.getDate();\nconst inWindow = {\n  pool: (m === 4 && d >= 15) || m === 5 || (m === 6 && d <= 15),\n  marine: m >= 2 && m <= 4,\n  septic: true,\n}[CFG.niche];\nif (!inWindow) return [];\nconst MAX_PER_RUN = 150; // stays well under 10DLC daily caps; rest go next week\nconst monthsSince = (s) => s ? (today - new Date(s)) / (86400000 * 30.4) : 999;\nconst out = [];\nfor (const c of $input.all().map(i => i.json)) {\n  if (!c.phone || String(c.sms_opt_in).toLowerCase() !== \"yes\" || String(c.status).toLowerCase() === \"dnc\") continue;\n  if (monthsSince(c.last_reactivation_at) < 10) continue;\n  if (CFG.niche === \"septic\" && monthsSince(c.last_service_date) < 33) continue;\n  if (CFG.niche !== \"septic\" && monthsSince(c.last_service_date) < 6) continue;\n  const body = `Hi ${first(c.name)}, it's Sarah with ${CFG.business}! ` + COPY.react() + \" Reply STOP to opt out.\";\n  out.push({ json: { phone: e164(c.phone), name: c.name || \"\", sms: body, stage: \"reactivation_sent\", last_reactivation_at: now() } });\n  if (out.length >= MAX_PER_RUN) break;\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "95f289dc-2ea5-44ff-8018-ae9be1fda13f",
+      "name": "Send Reactivation SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        660,
+        1980
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.sms }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "cf767322-1cdb-4860-8177-50f61a717e70",
+      "name": "Mark Customer Contacted",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        2140
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Customers",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $json.phone }}",
+            "last_reactivation_at": "={{ $json.last_reactivation_at }}"
+          },
+          "matchingColumns": [
+            "phone"
+          ],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reactivation_at",
+              "displayName": "last_reactivation_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "d29c43a6-9c9f-45c8-b124-8b5d26bb9a64",
+      "name": "Add To Leads (for replies)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        2300
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $json.phone }}",
+            "name": "={{ $json.name }}",
+            "stage": "={{ $json.stage }}",
+            "source": "reactivation",
+            "updated_at": "={{ $json.last_reactivation_at }}"
+          },
+          "matchingColumns": [
+            "phone"
+          ],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "be2404ee-920e-46a9-91d8-852218dbf44f",
+      "name": "📌 Lane 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        2520
+      ],
+      "parameters": {
+        "content": "## 6 · Storm / Weather Surge Trigger\nEvery 15 min: polls the free National Weather Service API for active alerts in Duval, St. Johns, Clay, Nassau, Baker.\nNew severe alert → drafts the niche-specific blast → texts the owner a **1-tap approve link**. Nothing goes to customers until the owner taps it.\n⚠️ Activate the workflow (production) so de-dupe memory persists.",
+        "width": 380,
+        "height": 300,
+        "color": 3
+      }
+    },
+    {
+      "id": "d3d947e5-d6e9-4f2b-936d-49d672a2650a",
+      "name": "Every 15 Min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -60,
+        2640
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eaff587a-9b50-4f07-92fd-19940d300fec",
+      "name": "NWS Active Alerts (FL)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        180,
+        2640
+      ],
+      "parameters": {
+        "url": "https://api.weather.gov/alerts/active?area=FL",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "(SOA Revenue Engine, __REPLY_EMAIL__)"
+            },
+            {
+              "name": "Accept",
+              "value": "application/geo+json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "48b579cd-3688-4400-8bea-a3baa3bd5c0d",
+      "name": "Filter NE Florida Severe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        2640
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const CFG = {\n  business: \"__BUSINESS_NAME__\",\n  owner: \"__OWNER_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",            // E.164, e.g. +19045551212\n  niche: \"__NICHE__\",                     // pool | marine | septic\n  bookingLink: \"__BOOKING_LINK__\",        // Google Calendar appointment page or Cal.com\n  photoLink: \"__PHOTO_UPLOAD_LINK__\",     // Tally/Jotform photo upload form\n  reviewLink: \"__GOOGLE_REVIEW_LINK__\",   // https://g.page/r/XXXX/review\n  replyEmail: \"__REPLY_EMAIL__\",\n  reviewLinkToAll: \"__REVIEW_LINK_TO_ALL__\" !== \"no\", // keep \"yes\" to stay inside Google review policy\n  stormCounties: [\"Duval\",\"St. Johns\",\"Clay\",\"Nassau\",\"Baker\"],\n  approveToken: \"__STORM_APPROVE_TOKEN__\",\n  n8nBase: \"__N8N_BASE_URL__\",            // e.g. https://agency.app.n8n.cloud\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"), // owner-first mode: unanswered calls roll to Sarah\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\n\n\nconst COPY = {\n  pool: {\n    job: \"screen\", jobPlural: \"screens\",\n    textBack: (n) => `Hey ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call, we're out on a cage right now! Quick q so we can help fast: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    formBack: (n) => `Hey ${n}, Sarah here with ${CFG.business}. Got your request! Quick q: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)`,\n    qualified: (n) => `Perfect, thanks ${n}! Grab any open estimate window here (takes 30 sec): ${CFG.bookingLink}\\nIf you can, snap 2–3 pics of the damage here so we bring the right screen: ${CFG.photoLink}`,\n    react: () => `Hurricane season starts June 1 🌀 Is your pool cage ready? Brittle screens and dried-out spline are the first thing to blow out in a summer storm. We're doing free lanai checks this month. Want one? Reply YES and we'll text you a time.`,\n    storm: (ev) => `${CFG.business}: stay safe out there! With the ${ev} for our area, if your pool cage or lanai takes damage (blown panels, bent doors, debris), reply DAMAGE + a photo and we'll put you on the storm list first. Please stay out from under any bent or leaning cage.`,\n  },\n  marine: {\n    job: \"boat\", jobPlural: \"boats\",\n    textBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Sorry we missed you, we're probably on someone's boat! Is this urgent (won't start / taking on water / bilge running) or routine service? Reply URGENT or ROUTINE.`,\n    formBack: (n) => `Hey ${n}, Sarah with ${CFG.business}. Got your service request! Is it urgent (won't start / bilge / taking on water) or routine? Reply URGENT or ROUTINE.`,\n    qualified: (n) => `Got it ${n}. Pick a time for us to come to your slip here: ${CFG.bookingLink}\\nA quick pic of the engine + any warning lights helps us bring the right parts: ${CFG.photoLink}`,\n    react: () => `Spring's here on the river 🚤 Has your outboard had its 100-hour service? Impellers, lower unit fluid, plugs, all done at your slip, no trailering. Reply YES and we'll text you open dates before the spring rush.`,\n    storm: (ev) => `${CFG.business}: with the ${ev} in effect, we're taking storm-prep and post-storm dockside calls now (bilge checks, won't-start, haul-out prep). Reply STORM with your marina + slip and we'll put you on the priority list.`,\n  },\n  septic: {\n    job: \"system\", jobPlural: \"systems\",\n    textBack: (n) => `Hi ${n}, it's Sarah with ${CFG.business}. Sorry we missed your call! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    formBack: (n) => `Hi ${n}, Sarah with ${CFG.business}. Got your request! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out? Reply EMERGENCY or ROUTINE.`,\n    qualified: (n) => `Thanks ${n}! Grab a service window here: ${CFG.bookingLink}\\nIf it's easy, a photo of the alarm box or tank lid helps the tech: ${CFG.photoLink}`,\n    react: () => `It's been about 3 years since your last septic pump-out with us 🚛 Most Florida families need one every 3–5 years, and it's what saves you from a $10k+ drain field. Want us to get you on the schedule? Reply YES.`,\n    storm: (ev) => `${CFG.business}: heavy rain from the ${ev} can flood drain fields and trip pump alarms. If your toilets are slow, your septic alarm is on, or your well has no water, reply HELP and we'll prioritize you. Hold off on laundry until the ground drains.`,\n  },\n}[CFG.niche] || null;\n\nconst EVENTS = [\"Hurricane Warning\",\"Hurricane Watch\",\"Tropical Storm Warning\",\"Tropical Storm Watch\",\"Storm Surge Warning\",\n  \"Tornado Warning\",\"Severe Thunderstorm Warning\",\"Flash Flood Warning\",\"Flood Warning\",\"High Wind Warning\",\"Coastal Flood Warning\",\"Extreme Wind Warning\"];\nconst feats = ($input.first().json.features) || [];\nconst mem = $getWorkflowStaticData(\"global\");\nmem.seenAlerts = mem.seenAlerts || {}; mem.stormDrafts = mem.stormDrafts || {};\n// forget alerts older than 7 days\nfor (const [k, v] of Object.entries(mem.seenAlerts)) if (Date.now() - v > 7 * 86400000) delete mem.seenAlerts[k];\nconst hits = feats.filter(f => {\n  const p = f.properties || {};\n  return EVENTS.includes(p.event) && CFG.stormCounties.some(c => (p.areaDesc || \"\").includes(c)) && !mem.seenAlerts[p.id];\n});\nif (!hits.length) return [];\n// one draft per run, for the most severe new alert\nconst rank = (e) => EVENTS.indexOf(e);\nhits.sort((a, b) => rank(a.properties.event) - rank(b.properties.event));\nhits.forEach(h => mem.seenAlerts[h.properties.id] = Date.now());\nconst p = hits[0].properties;\nconst id = Date.now().toString(36);\nconst draft = COPY.storm(p.event) + \" Reply STOP to opt out.\";\nmem.stormDrafts[id] = { draft, event: p.event, createdAt: Date.now() };\nconst approveUrl = `${CFG.n8nBase}/webhook/soa-storm-approve?id=${id}&t=${CFG.approveToken}`;\nreturn [{ json: {\n  ownerSms: `🌀 ${p.event} for ${(p.areaDesc || \"\").slice(0, 80)}.\\n\\nDRAFT BLAST to opted-in customers:\\n\"${draft}\"\\n\\nTap to SEND: ${approveUrl}\\n(Ignore to skip.)`,\n}}];"
+      }
+    },
+    {
+      "id": "4ad85136-a987-4909-a172-4031a76ef487",
+      "name": "Text Owner Storm Draft",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        660,
+        2640
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "__OWNER_CELL__",
+        "message": "={{ $json.ownerSms }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "faa4ac63-59c6-4764-836d-8eae70a83e19",
+      "name": "Storm Blast Approve Link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -60,
+        2880
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "soa-storm-approve",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "634dd1ad-b58d-4c75-a43c-98d583c09559"
+    },
+    {
+      "id": "1296fde1-2a5d-43ca-9992-3ed4169dc946",
+      "name": "Read Customers For Blast",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        180,
+        2880
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Customers",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "54aa411f-9636-4ef0-912a-cd99142c7ac3",
+      "name": "Build Storm Blast",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        2880
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const CFG = {\n  business: \"__BUSINESS_NAME__\",\n  owner: \"__OWNER_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",            // E.164, e.g. +19045551212\n  niche: \"__NICHE__\",                     // pool | marine | septic\n  bookingLink: \"__BOOKING_LINK__\",        // Google Calendar appointment page or Cal.com\n  photoLink: \"__PHOTO_UPLOAD_LINK__\",     // Tally/Jotform photo upload form\n  reviewLink: \"__GOOGLE_REVIEW_LINK__\",   // https://g.page/r/XXXX/review\n  replyEmail: \"__REPLY_EMAIL__\",\n  reviewLinkToAll: \"__REVIEW_LINK_TO_ALL__\" !== \"no\", // keep \"yes\" to stay inside Google review policy\n  stormCounties: [\"Duval\",\"St. Johns\",\"Clay\",\"Nassau\",\"Baker\"],\n  approveToken: \"__STORM_APPROVE_TOKEN__\",\n  n8nBase: \"__N8N_BASE_URL__\",            // e.g. https://agency.app.n8n.cloud\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"), // owner-first mode: unanswered calls roll to Sarah\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\n\nconst q = $('Storm Blast Approve Link').first().json.query || {};\nconst mem = $getWorkflowStaticData(\"global\");\nconst d = (mem.stormDrafts || {})[q.id];\nif (q.t !== CFG.approveToken || !d) return [{ json: { result: \"Link expired or invalid. Nothing was sent.\" } }];\nif (d.sent) return [{ json: { result: \"Already sent. Nothing re-sent.\" } }];\nd.sent = Date.now();\nconst seen = new Set(); const out = [];\nfor (const c of $input.all().map(i => i.json)) {\n  const ph = e164(c.phone);\n  if (!ph || seen.has(ph) || String(c.sms_opt_in).toLowerCase() !== \"yes\" || String(c.status).toLowerCase() === \"dnc\") continue;\n  seen.add(ph);\n  out.push({ json: { phone: ph, name: c.name || \"\", sms: d.draft, stage: \"storm_sent\", updated_at: now() } });\n}\nreturn out.length ? out : [{ json: { result: \"No opted-in customers found.\" } }];"
+      }
+    },
+    {
+      "id": "40d4804f-fab1-4893-babb-2da759773e7a",
+      "name": "Has Recipient?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        2880
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "686f5082-a18c-44d8-8ebc-996295cdda77",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "228a61ce-6bcd-483e-b177-92fb7a8b1c7c",
+      "name": "Send Storm Blast",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        2820
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.sms }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (client subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8bb22318-33b8-4091-a071-b6aa7ada1c9d",
+      "name": "Mark Storm Recipients",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        2980
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $json.phone }}",
+            "name": "={{ $json.name }}",
+            "stage": "={{ $json.stage }}",
+            "updated_at": "={{ $json.updated_at }}"
+          },
+          "matchingColumns": [
+            "phone"
+          ],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "844b5b01-578a-4686-8a97-996d1d56e789",
+      "name": "Confirm To Owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        2880
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const n = $input.all().length;\nreturn [{ json: { result: \"✅ Storm blast queued to \" + n + \" customers. Replies will hit your phone.\" } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Missed Call (Twilio Dial Action)": {
+      "main": [
+        [
+          {
+            "node": "Reply TwiML",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Form / Voice AI Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "Text-Back Lead",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert Owner (New Lead)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inbound SMS (Twilio)": {
+      "main": [
+        [
+          {
+            "node": "Empty TwiML",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Find Lead By Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Lead By Phone": {
+      "main": [
+        [
+          {
+            "node": "Decide Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide Reply": {
+      "main": [
+        [
+          {
+            "node": "Has Reply?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Owner Alert?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Lead Stage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Reply?": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Owner Alert?": {
+      "main": [
+        [
+          {
+            "node": "Alert Owner (Reply)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Status Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route Job Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Job Event": {
+      "main": [
+        [
+          {
+            "node": "Review Request?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Request?": {
+      "main": [
+        [
+          {
+            "node": "Send Rating Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Job": {
+      "main": [
+        [
+          {
+            "node": "Write Job To Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 10:15am": {
+      "main": [
+        [
+          {
+            "node": "Read Open Quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Open Quotes": {
+      "main": [
+        [
+          {
+            "node": "Pick Due Follow-Ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Due Follow-Ups": {
+      "main": [
+        [
+          {
+            "node": "Has SMS Touch?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Email?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save Chase Step",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has SMS Touch?": {
+      "main": [
+        [
+          {
+            "node": "Send Chase SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Email?": {
+      "main": [
+        [
+          {
+            "node": "Send Chase Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Tue 11:20am": {
+      "main": [
+        [
+          {
+            "node": "Read Past Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Blast Now (Manual)": {
+      "main": [
+        [
+          {
+            "node": "Read Past Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Past Customers": {
+      "main": [
+        [
+          {
+            "node": "Pick Dormant Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Dormant Customers": {
+      "main": [
+        [
+          {
+            "node": "Send Reactivation SMS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mark Customer Contacted",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Add To Leads (for replies)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 Min": {
+      "main": [
+        [
+          {
+            "node": "NWS Active Alerts (FL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NWS Active Alerts (FL)": {
+      "main": [
+        [
+          {
+            "node": "Filter NE Florida Severe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter NE Florida Severe": {
+      "main": [
+        [
+          {
+            "node": "Text Owner Storm Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Storm Blast Approve Link": {
+      "main": [
+        [
+          {
+            "node": "Read Customers For Blast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Customers For Blast": {
+      "main": [
+        [
+          {
+            "node": "Build Storm Blast",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Storm Blast": {
+      "main": [
+        [
+          {
+            "node": "Has Recipient?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Recipient?": {
+      "main": [
+        [
+          {
+            "node": "Send Storm Blast",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mark Storm Recipients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Storm Blast": {
+      "main": [
+        [
+          {
+            "node": "Confirm To Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

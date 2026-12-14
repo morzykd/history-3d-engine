@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Revenue Engine · Live Demo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<script>
+  tailwind.config = { darkMode: 'class', theme: { extend: {
+    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'ui-monospace', 'monospace'] },
+  } } };
+</script>
+<style>
+  :root { --accent: #22d3ee; --accent-soft: rgba(34,211,238,.12); }
+  body { background: radial-gradient(1200px 600px at 10% -10%, rgba(34,211,238,.08), transparent 60%), radial-gradient(900px 500px at 100% 0%, rgba(16,185,129,.07), transparent 60%), #070b12; }
+  .glass { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.07); }
+  .accent { color: var(--accent); }
+  .accent-bg { background: var(--accent); }
+  .accent-soft { background: var(--accent-soft); }
+  .accent-border { border-color: var(--accent); }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 9999px; background: #1e293b; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 9999px; background: var(--accent); border: 3px solid #0b1220; box-shadow: 0 0 0 4px var(--accent-soft); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 9999px; background: var(--accent); border: 3px solid #0b1220; cursor: pointer; }
+  .pulse-dot { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(239,68,68,.6)} 70%{box-shadow:0 0 0 10px rgba(239,68,68,0)} 100%{box-shadow:0 0 0 0 rgba(239,68,68,0)} }
+  .ring-anim { animation: ring 1s ease-in-out infinite; }
+  @keyframes ring { 0%,100%{transform:rotate(0)} 10%,30%{transform:rotate(-14deg)} 20%,40%{transform:rotate(14deg)} 50%{transform:rotate(0)} }
+  .pop-in { animation: popIn .35s cubic-bezier(.2,.9,.3,1.3) both; }
+  @keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(.96) } to { opacity: 1; transform: none } }
+  .glow { animation: glow 2.4s ease-out 1; }
+  @keyframes glow { 0%{ box-shadow: 0 0 0 0 var(--accent), 0 0 30px 4px var(--accent-soft)} 100%{ box-shadow: 0 0 0 0 transparent } }
+  .bump { animation: bump .6s ease; }
+  @keyframes bump { 0%{transform:scale(1)} 40%{transform:scale(1.06)} 100%{transform:scale(1)} }
+  .typing span { display:inline-block; width:6px; height:6px; margin:0 1.5px; border-radius:9999px; background:#94a3b8; animation: typing 1s infinite; }
+  .typing span:nth-child(2){animation-delay:.15s} .typing span:nth-child(3){animation-delay:.3s}
+  @keyframes typing { 0%,60%,100%{transform:translateY(0);opacity:.5} 30%{transform:translateY(-4px);opacity:1} }
+  .kcol.drag-over { outline: 2px dashed var(--accent); outline-offset: -4px; }
+  .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px } .scroll-thin::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 9999px }
+  [contenteditable]:focus { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+  .mesh { background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px); background-size: 14px 14px; }
+</style>
+</head>
+<body class="min-h-screen text-slate-200 font-sans antialiased">
+
+<!-- ============ HEADER ============ -->
+<header class="sticky top-0 z-30 backdrop-blur-xl bg-[#070b12]/80 border-b border-white/5">
+  <div class="max-w-[1500px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 justify-between">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="h-10 w-10 rounded-xl accent-bg grid place-items-center text-slate-950 font-black text-lg shadow-lg">⚡</div>
+      <div class="min-w-0">
+        <div class="text-[11px] uppercase tracking-[.2em] text-slate-500 font-semibold">AI Revenue Engine</div>
+        <div class="flex items-center gap-2">
+          <h1 id="clientName" contenteditable="true" spellcheck="false" title="Click to type your prospect's company name" class="text-lg sm:text-xl font-extrabold text-white truncate cursor-text">Prospect Pool &amp; Lanai</h1>
+          <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 rounded-full px-2 py-0.5"><span class="h-2 w-2 rounded-full bg-red-500 pulse-dot"></span>LIVE</span>
+        </div>
+      </div>
+    </div>
+
+    <nav id="nicheSwitcher" class="flex p-1 rounded-2xl bg-slate-900/80 border border-white/5 order-3 lg:order-none w-full lg:w-auto"></nav>
+
+    <div class="flex items-center gap-2">
+      <button id="stormBtn" class="px-3 py-2 rounded-xl text-sm font-semibold bg-amber-500/10 text-amber-300 border border-amber-400/20 hover:bg-amber-500/20 transition">🌀 Storm Alert</button>
+      <button id="resetBtn" class="px-3 py-2 rounded-xl text-sm font-semibold bg-white/5 border border-white/10 hover:bg-white/10 transition" title="Reset demo (R)">↺</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[1500px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+  <!-- ============ ROI SCOREBOARD ============ -->
+  <section>
+    <div class="flex items-end justify-between mb-3">
+      <div>
+        <h2 class="text-sm font-semibold text-slate-400">Live ROI Scoreboard · <span id="monthLabel"></span></h2>
+        <p class="text-xs text-slate-500">What the engine did for <span class="nicheName">a pool cage company</span> in the last 30 days</p>
+      </div>
+      <div class="hidden md:flex items-center gap-2 text-xs text-slate-500"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Auto-updating from Twilio · Vapi · Google Calendar</div>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div class="glass rounded-2xl p-4 sm:p-5" id="card-missed">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider"><span>Missed Calls Caught</span><span>📞</span></div>
+        <div class="mt-2 text-3xl sm:text-4xl font-extrabold text-white tabular-nums" id="m-missed">0</div>
+        <div class="mt-1 text-xs text-emerald-400 font-medium">avg text-back <span class="font-mono">6.8s</span></div>
+      </div>
+      <div class="glass rounded-2xl p-4 sm:p-5" id="card-booked">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider"><span id="lbl-booked">Quotes Booked</span><span>📅</span></div>
+        <div class="mt-2 text-3xl sm:text-4xl font-extrabold text-white tabular-nums" id="m-booked">0</div>
+        <div class="mt-1 text-xs text-slate-400"><span id="m-bookrate">66%</span> of caught leads booked</div>
+      </div>
+      <div class="glass rounded-2xl p-4 sm:p-5" id="card-ghost">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider"><span>Ghost Quotes Recovered</span><span>👻</span></div>
+        <div class="mt-2 text-3xl sm:text-4xl font-extrabold text-white tabular-nums" id="m-ghost">0</div>
+        <div class="mt-1 text-xs text-slate-400">via 21-day auto-chaser</div>
+      </div>
+      <div class="glass rounded-2xl p-4 sm:p-5 relative overflow-hidden" id="card-rev">
+        <div class="absolute inset-0 bg-gradient-to-br from-emerald-500/10 to-transparent pointer-events-none"></div>
+        <div class="relative flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider"><span>Revenue Generated</span><span>💰</span></div>
+        <div class="relative mt-2 text-3xl sm:text-4xl font-extrabold text-emerald-400 tabular-nums" id="m-rev">$0</div>
+        <div class="relative mt-1 text-xs text-slate-400">closed jobs the engine touched</div>
+      </div>
+      <div class="col-span-2 lg:col-span-1 rounded-2xl p-4 sm:p-5 border accent-border/40 relative overflow-hidden" style="border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: linear-gradient(160deg, var(--accent-soft), rgba(255,255,255,.01));" id="card-roi">
+        <div class="flex items-center justify-between text-slate-300 text-xs font-semibold uppercase tracking-wider"><span>Return on $1,000/mo</span><span>🚀</span></div>
+        <div class="mt-2 text-3xl sm:text-4xl font-black accent tabular-nums" id="m-roi">0x</div>
+        <div class="mt-2 h-2 rounded-full bg-slate-800 overflow-hidden"><div id="roiBar" class="h-full accent-bg rounded-full transition-all duration-700" style="width:0%"></div></div>
+        <div class="mt-1.5 text-xs text-slate-400"><span id="m-net">$0</span> net after fee</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SIMULATOR + PIPELINE ============ -->
+  <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+    <!-- Phone simulator -->
+    <div class="xl:col-span-4 glass rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-bold text-white">Missed Call → AI Text → Booked</h2>
+          <p class="text-xs text-slate-400">Live simulation of the homeowner's phone</p>
+        </div>
+        <div id="speedBadge" class="hidden text-xs font-mono font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-400/20">⚡ 0.0s</div>
+      </div>
+
+      <div class="mx-auto w-full max-w-[330px]">
+        <div class="relative rounded-[2.6rem] bg-slate-950 border-[10px] border-slate-800 shadow-2xl shadow-black/60 h-[560px] overflow-hidden">
+          <div class="absolute top-2 left-1/2 -translate-x-1/2 h-6 w-28 rounded-full bg-black z-20"></div>
+          <div class="h-10 flex items-end justify-between px-6 pb-1 text-[11px] font-semibold text-slate-300 relative z-10"><span id="phoneClock">9:41</span><span>5G ▮▮▮ 🔋</span></div>
+
+          <!-- Call screen -->
+          <div id="callScreen" class="absolute inset-0 z-10 hidden flex-col items-center justify-between pt-20 pb-14 bg-gradient-to-b from-slate-800 to-slate-950">
+            <div class="text-center">
+              <div class="text-slate-400 text-sm" id="callLabel">incoming call…</div>
+              <div class="mt-2 text-2xl font-bold text-white" id="callName">Prospect Pool &amp; Lanai</div>
+              <div class="text-slate-400 text-sm mt-1">(904) 555-0100 · Jacksonville, FL</div>
+            </div>
+            <div class="h-24 w-24 rounded-full bg-slate-700 grid place-items-center text-4xl" id="callIcon"><span class="ring-anim inline-block">📞</span></div>
+            <div class="flex gap-16">
+              <div class="h-16 w-16 rounded-full bg-red-500 grid place-items-center text-2xl shadow-lg">✕</div>
+              <div class="h-16 w-16 rounded-full bg-emerald-500 grid place-items-center text-2xl shadow-lg opacity-40">✆</div>
+            </div>
+          </div>
+
+          <!-- Messages app -->
+          <div class="absolute inset-x-0 top-10 bottom-0 flex flex-col">
+            <div class="px-4 py-2 border-b border-white/5 flex items-center gap-3 bg-slate-900/60">
+              <div class="h-9 w-9 rounded-full accent-bg grid place-items-center text-slate-950 font-black text-sm" id="smsAvatar">PL</div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-white truncate" id="smsName">Prospect Pool &amp; Lanai</div>
+                <div class="text-[11px] text-slate-400">Text Message · (904) 555-0100</div>
+              </div>
+            </div>
+            <div id="chat" class="flex-1 overflow-y-auto scroll-thin px-3 py-3 space-y-2 text-[13.5px] leading-snug"></div>
+            <div class="px-3 py-2 border-t border-white/5 flex items-center gap-2">
+              <div class="flex-1 h-8 rounded-full bg-slate-800/80 border border-white/5 text-slate-500 text-xs px-3 flex items-center">iMessage</div>
+              <div class="h-8 w-8 rounded-full bg-sky-500/80 grid place-items-center text-white text-xs">↑</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 grid grid-cols-2 gap-2">
+        <button id="simBtn" class="col-span-2 py-3 rounded-2xl accent-bg text-slate-950 font-extrabold text-base hover:brightness-110 active:scale-[.98] transition shadow-lg">📞 Simulate Missed Call <span class="font-mono text-xs opacity-60">(S)</span></button>
+        <button id="ghostBtn" class="py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm font-semibold hover:bg-white/10 transition">👻 Recover Ghost Quote <span class="font-mono text-[10px] opacity-50">(G)</span></button>
+        <button id="reviewBtn" class="py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm font-semibold hover:bg-white/10 transition">⭐ Review Sniper <span class="font-mono text-[10px] opacity-50">(V)</span></button>
+      </div>
+    </div>
+
+    <!-- Kanban pipeline -->
+    <div class="xl:col-span-8 glass rounded-3xl p-5 flex flex-col min-w-0">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="font-bold text-white">Job Pipeline</h2>
+          <p class="text-xs text-slate-400">Drag cards between stages · every card was caught &amp; worked by the AI</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs">
+          <div><span class="text-slate-500">Open pipeline</span> <span id="pipeValue" class="font-bold text-white tabular-nums">$0</span></div>
+          <div><span class="text-slate-500">Won</span> <span id="wonValue" class="font-bold text-emerald-400 tabular-nums">$0</span></div>
+        </div>
+      </div>
+      <div id="kanban" class="grid grid-flow-col auto-cols-[minmax(158px,1fr)] gap-2 overflow-x-auto scroll-thin pb-2 flex-1"></div>
+
+      <div class="mt-4 border-t border-white/5 pt-3">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Live Automation Feed</h3>
+          <span class="text-[11px] text-slate-500">n8n · Twilio · Vapi</span>
+        </div>
+        <ul id="feed" class="space-y-1.5 max-h-36 overflow-y-auto scroll-thin text-[13px]"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CALCULATOR + INTAKE ============ -->
+  <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+    <div class="xl:col-span-7 glass rounded-3xl p-5 sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-2 mb-5">
+        <div>
+          <h2 class="font-bold text-white text-lg">Revenue Leak Calculator</h2>
+          <p class="text-xs text-slate-400">Let's plug in <em>your</em> numbers, conservatively.</p>
+        </div>
+        <label class="text-xs text-slate-400 flex items-center gap-2">AI recovery rate
+          <select id="capture" class="bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-slate-200 text-xs">
+            <option value="0.5">50% (very conservative)</option>
+            <option value="0.6" selected>60% (conservative)</option>
+            <option value="0.8">80% (typical)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="space-y-6">
+          <div>
+            <div class="flex justify-between items-baseline mb-2"><label class="text-sm font-medium text-slate-300">Missed calls / week</label><span class="text-2xl font-extrabold text-white tabular-nums" id="v-calls">8</span></div>
+            <input id="s-calls" type="range" min="1" max="40" step="1" value="8" class="w-full" />
+            <div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>1</span><span>after-hours, on a job, on a ladder…</span><span>40</span></div>
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline mb-2"><label class="text-sm font-medium text-slate-300">Conservative close rate</label><span class="text-2xl font-extrabold text-white tabular-nums" id="v-close">30%</span></div>
+            <input id="s-close" type="range" min="5" max="80" step="1" value="30" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline mb-2"><label class="text-sm font-medium text-slate-300">Average job ticket</label><span class="text-2xl font-extrabold text-white tabular-nums" id="v-ticket">$3,800</span></div>
+            <input id="s-ticket" type="range" min="200" max="12000" step="50" value="3800" class="w-full" />
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="rounded-2xl p-4 bg-red-500/[.07] border border-red-500/20">
+            <div class="text-xs font-semibold uppercase tracking-wider text-red-300/80">Monthly revenue walking out the door</div>
+            <div class="text-4xl font-black text-red-400 tabular-nums mt-1" id="o-month">$0</div>
+            <div class="text-xs text-slate-400 mt-1"><span id="o-jobs">0</span> jobs/mo that called someone else</div>
+          </div>
+          <div class="rounded-2xl p-4 bg-white/[.03] border border-white/10">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Annual revenue lost</div>
+            <div class="text-3xl font-extrabold text-white tabular-nums mt-1" id="o-year">$0</div>
+          </div>
+          <div class="rounded-2xl p-4 border" style="border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft)">
+            <div class="flex items-baseline justify-between">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-300">Net ROI / month <span class="normal-case font-normal text-slate-400">(after $1,000 fee)</span></div>
+              <div class="text-sm font-bold accent tabular-nums" id="o-mult">0x</div>
+            </div>
+            <div class="text-4xl font-black accent tabular-nums mt-1" id="o-net">$0</div>
+            <div class="mt-3 space-y-1.5 text-xs">
+              <div class="flex items-center gap-2"><span class="w-24 text-slate-400">Recovered</span><div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-rec" class="h-full bg-emerald-400 rounded-full transition-all duration-500"></div></div></div>
+              <div class="flex items-center gap-2"><span class="w-24 text-slate-400">Our fee</span><div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden"><div id="bar-fee" class="h-full bg-slate-500 rounded-full transition-all duration-500"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 grid sm:grid-cols-3 gap-3 text-center">
+        <div class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Pays for itself with</div><div class="text-xl font-extrabold text-white mt-0.5" id="o-payback">1 job</div></div>
+        <div class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Year-1 net (incl. $1,500 setup)</div><div class="text-xl font-extrabold text-emerald-400 mt-0.5 tabular-nums" id="o-y1">$0</div></div>
+        <div class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Cost of waiting 1 more month</div><div class="text-xl font-extrabold text-red-400 mt-0.5 tabular-nums" id="o-wait">$0</div></div>
+      </div>
+      <p class="mt-3 text-[11px] text-slate-500">Monthly lost = missed calls/wk × 4.33 × close rate × avg ticket. Recovered = lost × AI recovery rate. Illustrative estimate, not a guarantee.</p>
+    </div>
+
+    <!-- Photo / address intake -->
+    <div class="xl:col-span-5 glass rounded-3xl p-5 sm:p-6 flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-bold text-white text-lg">Photo &amp; Address Intake</h2>
+          <p class="text-xs text-slate-400">The homeowner sends photos <em>before</em> the truck rolls</p>
+        </div>
+        <span class="text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-400/20">NEW · 2 min ago</span>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900/70 border border-white/5 overflow-hidden">
+        <div class="flex gap-4 p-4">
+          <div class="relative h-24 w-24 shrink-0 rounded-xl overflow-hidden border border-white/10" id="miniMap"></div>
+          <div class="min-w-0 text-sm space-y-1">
+            <div class="font-bold text-white text-base" id="in-name">—</div>
+            <div class="text-slate-300" id="in-addr">—</div>
+            <div class="text-slate-400 text-xs" id="in-meta">—</div>
+            <div class="flex flex-wrap gap-1.5 pt-1" id="in-tags"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 px-4" id="photoGrid"></div>
+        <div class="p-4">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">🤖 AI Pre-Scope (for the tech)</div>
+          <ul class="space-y-1.5 text-[13px]" id="in-notes"></ul>
+        </div>
+      </div>
+
+      <label id="dropzone" class="mt-4 flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-white/10 hover:accent-border p-4 text-center cursor-pointer transition" style="min-height: 92px">
+        <input id="fileIn" type="file" accept="image/*" multiple class="hidden" />
+        <div class="text-2xl">📸</div>
+        <div class="text-sm font-semibold text-slate-200">Try it: drop a photo here</div>
+        <div class="text-xs text-slate-500" id="dropHint">This is the exact upload page homeowners get by text</div>
+      </label>
+    </div>
+  </section>
+
+  <footer class="text-center text-[11px] text-slate-600 pb-6">
+    Shortcuts: <span class="font-mono">1 2 3</span> niche · <span class="font-mono">S</span> simulate · <span class="font-mono">G</span> ghost quote · <span class="font-mono">V</span> review · <span class="font-mono">W</span> storm · <span class="font-mono">R</span> reset · click the company name to type your prospect's.
+  </footer>
+</main>
+
+<!-- Storm modal -->
+<div id="stormModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+  <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-amber-400/30 shadow-2xl pop-in overflow-hidden">
+    <div class="px-5 py-4 bg-amber-500/10 border-b border-amber-400/20 flex items-start gap-3">
+      <div class="text-3xl">🌀</div>
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">National Weather Service · auto-detected</div>
+        <div class="text-lg font-extrabold text-white" id="stormTitle">Tropical Storm Warning</div>
+        <div class="text-xs text-slate-400">Coastal Duval · Inland Duval · St. Johns · Clay · Nassau</div>
+      </div>
+    </div>
+    <div class="p-5 space-y-3">
+      <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Drafted emergency blast (owner approves with 1 tap)</div>
+      <div class="rounded-2xl rounded-bl-md bg-slate-800 p-3 text-[14px] text-slate-100" id="stormDraft"></div>
+      <div class="flex items-center justify-between text-xs text-slate-400"><span>Recipients: <b class="text-white" id="stormCount">0</b> opted-in past customers</span><span>Est. jobs: <b class="text-emerald-400" id="stormJobs">0</b></span></div>
+      <div class="flex gap-2 pt-1">
+        <button id="stormSend" class="flex-1 py-3 rounded-2xl bg-amber-400 text-slate-950 font-extrabold hover:brightness-110 transition">✅ Approve &amp; Send</button>
+        <button id="stormClose" class="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 font-semibold">Skip</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-3 rounded-2xl bg-slate-900 border border-white/10 shadow-2xl text-sm font-semibold"></div>
+
+<script>
+/* =========================================================================
+   DATA: everything niche-specific lives here
+   ========================================================================= */
+const STAGES = ['new', 'qual', 'booked', 'quote', 'won'];
+
+const SVG = {
+  screenTear: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#0f2a1d"/><rect x="6" y="6" width="108" height="78" fill="#163b2a" stroke="#cbd5e1" stroke-width="4"/><g stroke="rgba(255,255,255,.18)" stroke-width=".6">${Array.from({length:26},(_,i)=>`<line x1="${8+i*4.2}" y1="8" x2="${8+i*4.2}" y2="82"/>`).join('')}${Array.from({length:19},(_,i)=>`<line x1="8" y1="${8+i*4.1}" x2="112" y2="${8+i*4.1}"/>`).join('')}</g><path d="M40 20 L55 38 L48 44 L66 62 L58 70 L78 82 L70 60 L80 54 L62 36 L68 28 Z" fill="#05140d" stroke="#ef4444" stroke-width="1.5"/></svg>`,
+  spline: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#10202c"/><rect x="10" y="10" width="100" height="70" fill="none" stroke="#cbd5e1" stroke-width="5"/><path d="M12 30 Q30 18 45 32 T80 30 T108 26" fill="none" stroke="#111" stroke-width="3"/><path d="M14 40 Q40 70 70 48 T106 60" fill="rgba(148,163,184,.25)" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="45" cy="32" r="9" fill="none" stroke="#ef4444" stroke-width="2"/></svg>`,
+  cage: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#0b2239"/><rect x="0" y="60" width="120" height="30" fill="#1e3a2f"/><ellipse cx="60" cy="70" rx="40" ry="10" fill="#0ea5e9"/><path d="M8 62 L8 28 L60 10 L112 28 L112 62" fill="rgba(255,255,255,.05)" stroke="#e2e8f0" stroke-width="2"/><g stroke="#e2e8f0" stroke-width="1"><line x1="34" y1="19" x2="34" y2="62"/><line x1="60" y1="10" x2="60" y2="62"/><line x1="86" y1="19" x2="86" y2="62"/><line x1="8" y1="44" x2="112" y2="44"/></g><path d="M86 28 L112 36 L112 50 L86 44 Z" fill="#0b2239" stroke="#ef4444" stroke-width="1.5"/></svg>`,
+  outboard: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#0b1f33"/><rect x="0" y="66" width="120" height="24" fill="#0c4a6e"/><path d="M44 10 h34 a8 8 0 0 1 8 8 v20 a6 6 0 0 1 -6 6 h-38 a6 6 0 0 1 -6 -6 v-20 a8 8 0 0 1 8 -8z" fill="#e5e7eb"/><text x="61" y="30" font-size="9" text-anchor="middle" fill="#1e3a8a" font-weight="700" font-family="Inter">F150</text><rect x="54" y="44" width="14" height="26" fill="#9ca3af"/><path d="M50 70 h22 l-4 10 h-14z" fill="#6b7280"/><circle cx="84" cy="56" r="7" fill="#ef4444" opacity=".9"/><text x="84" y="59" font-size="8" text-anchor="middle" fill="#fff" font-family="Inter" font-weight="800">!</text></svg>`,
+  bilge: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#1f2937"/><path d="M6 20 L114 20 L100 80 L20 80 Z" fill="#374151"/><path d="M16 56 Q40 50 60 56 T104 56 L100 80 L20 80 Z" fill="#0ea5e9" opacity=".75"/><rect x="48" y="58" width="22" height="12" rx="3" fill="#f59e0b"/><path d="M70 64 h22 v-34" fill="none" stroke="#94a3b8" stroke-width="3"/><text x="60" y="38" font-size="9" text-anchor="middle" fill="#fca5a5" font-family="Inter" font-weight="700">WATER LEVEL ↑</text></svg>`,
+  gauge: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#0a0f1a"/><circle cx="40" cy="48" r="26" fill="#111827" stroke="#334155" stroke-width="3"/><path d="M40 48 L58 34" stroke="#ef4444" stroke-width="3"/><text x="40" y="70" font-size="7" text-anchor="middle" fill="#94a3b8" font-family="Inter">TEMP</text><circle cx="88" cy="34" r="8" fill="#ef4444"/><circle cx="88" cy="58" r="8" fill="#f59e0b"/><text x="88" y="80" font-size="7" text-anchor="middle" fill="#fca5a5" font-family="Inter" font-weight="700">OVERHEAT</text></svg>`,
+  alarm: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#14532d"/><rect x="0" y="0" width="120" height="40" fill="#1e3a2a"/><rect x="40" y="14" width="40" height="52" rx="4" fill="#e5e7eb"/><circle cx="60" cy="30" r="8" fill="#ef4444"/><circle cx="60" cy="30" r="13" fill="none" stroke="#ef4444" stroke-width="1.5" opacity=".6"/><rect x="50" y="46" width="20" height="8" rx="2" fill="#9ca3af"/><rect x="58" y="66" width="4" height="24" fill="#6b7280"/></svg>`,
+  lid: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#3f6212"/><g fill="#4d7c0f">${Array.from({length:40},(_,i)=>`<rect x="${(i*29)%120}" y="${(i*17)%90}" width="2" height="6"/>`).join('')}</g><circle cx="60" cy="46" r="24" fill="#57534e" stroke="#292524" stroke-width="3"/><circle cx="60" cy="46" r="16" fill="none" stroke="#78716c" stroke-width="2"/><text x="60" y="49" font-size="7" text-anchor="middle" fill="#e7e5e4" font-family="Inter" font-weight="700">SEPTIC</text></svg>`,
+  wetspot: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#365314"/><ellipse cx="62" cy="54" rx="40" ry="18" fill="#3f3f2a"/><ellipse cx="58" cy="54" rx="26" ry="10" fill="#57534e" opacity=".8"/><ellipse cx="66" cy="52" rx="10" ry="4" fill="#a8a29e" opacity=".5"/><text x="60" y="20" font-size="8" text-anchor="middle" fill="#fde68a" font-family="Inter" font-weight="700">SOGGY · ODOR</text></svg>`,
+};
+
+const NICHES = {
+  pool: {
+    tab: '🏊 Pool Cage / Lanai', mobile: 'Lanai', short: 'Pool & Lanai', client: 'Prospect Pool & Lanai', owner: 'Mike',
+    accent: '#22d3ee', soft: 'rgba(34,211,238,.13)', phrase: 'a pool cage company', bookedLabel: 'Estimates Booked',
+    metrics: { missed: 47, booked: 31, ghost: 9, revenue: 68400 },
+    calc: { calls: 8, close: 30, ticket: 3800, min: 200, max: 12000, step: 50 },
+    stageNames: ['New Lead', 'Qualifying', 'Estimate Booked', 'Quote Sent · Chasing', 'Won'],
+    leads: [
+      { n: 'Rick T.', a: 'Jax Beach', j: 'Storm damage · 4 panels', v: 1200, s: 'new', t: 'Texted in 6s', hot: true },
+      { n: 'Angela P.', a: 'Nocatee', j: 'Full rescreen · 2-story cage', v: 6400, s: 'qual', t: 'Photos received' },
+      { n: 'Dwayne K.', a: 'Fleming Island', j: 'Spline + door closer', v: 480, s: 'booked', t: 'Thu 9–11a' },
+      { n: 'Mary L.', a: 'Southside', j: 'Full rescreen · charcoal', v: 4100, s: 'booked', t: 'Fri 1–3p' },
+      { n: 'Steve & Kim R.', a: 'Ponte Vedra', j: 'Full rescreen · no-see-um', v: 5850, s: 'quote', t: 'Day 5 chase' },
+      { n: 'Carlos D.', a: 'Arlington', j: '6 panels + kick plate', v: 1350, s: 'quote', t: 'Day 10 chase' },
+      { n: 'Trish W.', a: 'San Marco', j: 'Full rescreen', v: 3900, s: 'won', t: 'Recovered Day 10' },
+      { n: 'Ben H.', a: 'Orange Park', j: 'Pet screen · lower panels', v: 1650, s: 'won', t: 'Booked by AI at 11pm' },
+    ],
+    sim: {
+      caller: 'Jessica M.', area: 'Mandarin', job: 'Torn panels · dog damage', value: 950, slot: 'Thu 9–11a',
+      chat: [
+        ['ai', "Hey Jessica, it's Sarah with {client}. Sorry we missed your call, we're out on a cage right now! Quick q: is this a full rescreen, a few torn panels, or storm damage? (Reply 1, 2, or 3)"],
+        ['me', '2 – our lab went straight thru 2 panels chasing a lizard 🙄'],
+        ['ai', "Ha, happens more than you'd think 😅 What part of town are you in?"],
+        ['me', 'Mandarin, off San Jose Blvd'],
+        ['ai', 'Perfect! Grab an estimate window here (30 sec): 📅 book.{slug}.com\nAnd if you can, snap a pic of the panels so we bring the right screen 👇'],
+        ['photo', 'screenTear'],
+        ['book', 'Thu · 9:00–11:00 AM · Free Estimate'],
+        ['ai', "You're all set, Jessica ✅ {owner}'ll see you Thursday morning. We'll bring pet screen samples too 🐶"],
+      ],
+    },
+    intake: {
+      name: 'Jessica M.', addr: '11xx Loretto Rd, Jacksonville 32223', meta: 'Mandarin · 2-story cage · built 2009',
+      tags: ['Panel repair', 'Pet screen?', 'Photos ✓'],
+      photos: [['screenTear', 'Torn lower panel'], ['spline', 'Spline popped'], ['cage', 'Full cage view']],
+      notes: ['2 lower panels torn (pet damage), recommend pet screen on bottom row', 'Spline dried out on east wall, quote re-spline add-on (+$180)', 'Cage ~15 yrs old: pitch full rescreen as option B ($4.2k)', 'Bring: 18/14 charcoal + pet screen roll, .250 spline'],
+    },
+    feed: ['Day 5 chase sent to Steve & Kim R. (Ponte Vedra) · $5,850 quote', 'Review request → Trish W. replied 5★ → Google link sent', 'Missed call 7:42pm → Rick T. texted back in 6s', 'Reactivation: 38 "pre-hurricane lanai check" texts queued'],
+    storm: (ev) => `{client}: stay safe out there! With the ${ev} for our area, if your pool cage or lanai takes damage (blown panels, bent doors, debris), reply DAMAGE + a photo and we'll put you on the storm list first.`,
+    stormCount: 412,
+  },
+  marine: {
+    tab: '🚤 Marine Repair', mobile: 'Marine', short: 'Mobile Marine', client: 'Prospect Mobile Marine', owner: 'Travis',
+    accent: '#60a5fa', soft: 'rgba(96,165,250,.13)', phrase: 'a mobile marine repair company', bookedLabel: 'Service Calls Booked',
+    metrics: { missed: 62, booked: 44, ghost: 7, revenue: 41250 },
+    calc: { calls: 10, close: 40, ticket: 1450, min: 150, max: 8000, step: 50 },
+    stageNames: ['New Lead', 'Triage', 'Service Booked', 'Quote Sent · Chasing', 'Won'],
+    leads: [
+      { n: 'Capt. Ray S.', a: 'Sisters Creek', j: "Twin Yamaha 300 · won't crank", v: 1800, s: 'new', t: 'URGENT · dockside', hot: true },
+      { n: 'Jen O.', a: 'Julington Creek', j: 'Mercury 150 · lower unit leak', v: 950, s: 'qual', t: 'Awaiting slip #' },
+      { n: 'Hank B.', a: 'Ortega River', j: '100-hr service · Suzuki 200', v: 780, s: 'booked', t: 'Tue 8a' },
+      { n: 'Lisa M.', a: 'Doctors Lake (lift)', j: 'Bilge pump + float switch', v: 420, s: 'booked', t: 'Today 2p' },
+      { n: 'Marcus T.', a: 'Mayport', j: 'Repower · Yamaha F250', v: 24500, s: 'quote', t: 'Day 2 chase' },
+      { n: 'Dale P.', a: 'St. Augustine', j: 'Volvo Penta outdrive service', v: 2300, s: 'quote', t: 'Day 10 chase' },
+      { n: 'Pete G.', a: 'Fernandina', j: 'Impeller + thermostat', v: 640, s: 'won', t: 'Recovered Day 5' },
+      { n: 'Amy C.', a: 'Palm Valley', j: 'Full detail + wax · 26ft', v: 900, s: 'won', t: 'Booked by AI Sunday' },
+    ],
+    sim: {
+      caller: 'Dave R.', area: 'Ortega River · Slip C-14', job: 'Bilge running nonstop · Yamaha F150', value: 650, slot: 'Today 1–3p',
+      chat: [
+        ['ai', "Hey Dave, Sarah with {client}. Sorry we missed you, we're probably on someone's boat! Is this urgent (won't start / taking on water / bilge running) or routine service?"],
+        ['me', "URGENT. bilge pump won't stop running and there's water under the hatch"],
+        ['ai', "Got it, flagging this urgent for {owner} 🚨 Keep shore power on so the bilge keeps running. What's the boat + where's she sitting?"],
+        ['me', '22ft Key West, Yamaha F150. Slip C-14 at the marina on Ortega'],
+        ['ai', '{owner} can be there today. Lock in a window here: 📅 book.{slug}.com\nA pic of the bilge area helps him bring the right parts 👇'],
+        ['photo', 'bilge'],
+        ['book', 'Today · 1:00–3:00 PM · Dockside Service'],
+        ['ai', "You're set ✅ {owner}'s headed to C-14 at 1. He'll text when he's 15 out."],
+      ],
+    },
+    intake: {
+      name: 'Dave R.', addr: 'Ortega River marina · Slip C-14', meta: '22ft Key West · Yamaha F150 (2017) · wet slip',
+      tags: ['URGENT', 'Bilge', 'Gate code ✓', 'Photos ✓'],
+      photos: [['bilge', 'Water under hatch'], ['outboard', 'Engine · F150'], ['gauge', 'Helm warning light']],
+      notes: ['Bilge cycling constantly: check float switch + through-hull fittings first', 'Helm overheat light reported last trip: inspect impeller (likely 300+ hrs)', 'Bring: Rule 1100 bilge pump, float switch, F150 impeller kit, 5200 sealant', 'Upsell: 100-hr service is overdue (last done 2023)'],
+    },
+    feed: ['URGENT dockside call → Capt. Ray S. triaged by Sarah at 6:12am', 'Day 2 chase → Marcus T. repower quote $24,500', 'Spring prep blast: 61 texts sent · 9 replies YES', 'Review request → Pete G. 5★ → Google link sent'],
+    storm: (ev) => `{client}: with the ${ev} in effect, we're taking storm-prep and post-storm dockside calls now (bilge checks, won't-start, haul-out prep). Reply STORM with your marina + slip for the priority list.`,
+    stormCount: 286,
+  },
+  septic: {
+    tab: '🚛 Septic & Well', mobile: 'Septic', short: 'Septic & Well', client: 'Prospect Septic & Well', owner: 'Darrell',
+    accent: '#34d399', soft: 'rgba(52,211,153,.13)', phrase: 'a septic & well company', bookedLabel: 'Service Calls Booked',
+    metrics: { missed: 71, booked: 53, ghost: 6, revenue: 57900 },
+    calc: { calls: 12, close: 45, ticket: 1200, min: 200, max: 15000, step: 50 },
+    stageNames: ['New Lead', 'Triage', 'Truck Scheduled', 'Quote Sent · Chasing', 'Won'],
+    leads: [
+      { n: 'Linda F.', a: 'Callahan', j: 'ATU alarm going off', v: 650, s: 'new', t: 'EMERGENCY', hot: true },
+      { n: 'Roger W.', a: 'Middleburg', j: 'Slow drains · gurgling', v: 450, s: 'qual', t: 'System type: unsure' },
+      { n: 'Tasha N.', a: 'Yulee', j: '3-yr pump-out · 1,000 gal', v: 475, s: 'booked', t: 'Wed 10a' },
+      { n: 'Greg H.', a: 'Westside', j: 'Well · no water', v: 1150, s: 'booked', t: 'Tonight 7p' },
+      { n: 'Ed & Carol M.', a: 'St. Johns', j: 'Drain field replacement', v: 11800, s: 'quote', t: 'Day 5 chase' },
+      { n: 'Bill S.', a: 'Hilliard', j: 'Pressure tank + switch', v: 1400, s: 'quote', t: 'Day 2 chase' },
+      { n: 'Nina R.', a: 'Green Cove Springs', j: 'Home-sale inspection + pump', v: 690, s: 'won', t: 'Booked by AI 2am' },
+      { n: 'Jose A.', a: 'Baldwin', j: 'Lift station pump', v: 2850, s: 'won', t: 'Recovered Day 21' },
+    ],
+    sim: {
+      caller: 'Karen B.', area: 'Yulee', job: 'Backup in tub · conventional', value: 595, slot: 'Today 4–6p',
+      chat: [
+        ['ai', "Hi Karen, it's Sarah with {client}. Sorry we missed your call! Is this an EMERGENCY (backup, alarm, no water) or routine service like a pump-out?"],
+        ['me', "EMERGENCY. sewage coming up in the guest tub 😩"],
+        ['ai', "Oh no, you did the right thing reaching out. Hold off on laundry + showers for now. What's the address?"],
+        ['me', "Off Chester Ave in Yulee. Haven't pumped it in like 5 yrs"],
+        ['ai', "Got it. Grab the soonest window here: 📅 book.{slug}.com\nIf you know where the tank lid is, a quick pic helps 👇"],
+        ['photo', 'lid'],
+        ['book', 'Today · 4:00–6:00 PM · Emergency Pump-Out'],
+        ['ai', "You're on the board ✅ {owner}'s truck will be there between 4 and 6. You'll get a text when he's on the way."],
+      ],
+    },
+    intake: {
+      name: 'Karen B.', addr: '8xx Chester Ave area, Yulee 32097', meta: 'Nassau County · conventional · ~1,000 gal',
+      tags: ['EMERGENCY', 'Last pumped ~2021', 'Lid located ✓'],
+      photos: [['lid', 'Tank lid (exposed)'], ['wetspot', 'Soggy spot · drain field'], ['alarm', 'No alarm box']],
+      notes: ['Overdue pump-out (~5 yrs): likely full tank causing tub backup', 'Wet spot over drain field: flag for drain-field eval after pump', 'Lid exposed & photographed: no digging charge', 'Upsell: riser install ($350) + 3-yr maintenance reminder'],
+    },
+    feed: ['EMERGENCY 1:48am → Linda F. ATU alarm → on-call tech dispatched', 'Day 5 chase → Ed & Carol M. drain field $11,800', '3-yr pump-out reminders: 44 sent · 12 booked', 'Review request → Nina R. 5★ → Google link sent'],
+    storm: (ev) => `{client}: heavy rain from the ${ev} can flood drain fields and trip pump alarms. If your toilets are slow, your alarm is on, or your well has no water, reply HELP and we'll prioritize you.`,
+    stormCount: 538,
+  },
+};
+
+/* =========================================================================
+   STATE + HELPERS
+   ========================================================================= */
+const $ = (s) => document.querySelector(s);
+const money = (n) => '$' + Math.round(n).toLocaleString();
+const state = { niche: 'pool', metrics: null, leads: [], simId: 0, simRunning: false };
+const clientName = () => $('#clientName').textContent.trim() || NICHES[state.niche].client;
+const slug = () => clientName().toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 18) || 'yourco';
+const fill = (s) => s.replace(/\{client\}/g, clientName()).replace(/\{owner\}/g, NICHES[state.niche].owner).replace(/\{slug\}/g, slug());
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function countUp(el, to, fmt = (v) => Math.round(v).toLocaleString(), dur = 900) {
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  const t0 = performance.now();
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function bump(id) { const el = document.getElementById(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); t.classList.add('pop-in');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2600);
+}
+function feed(msg, kind = 'info') {
+  const colors = { info: 'bg-slate-500', good: 'bg-emerald-400', hot: 'bg-red-500', ai: 'accent-bg' };
+  const li = document.createElement('li');
+  li.className = 'flex items-start gap-2 pop-in';
+  const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  li.innerHTML = `<span class="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0 ${colors[kind]}"></span><span class="text-slate-300 flex-1">${esc(msg)}</span><span class="text-[11px] text-slate-500 font-mono">${time}</span>`;
+  $('#feed').prepend(li);
+}
+
+/* =========================================================================
+   RENDER
+   ========================================================================= */
+function renderSwitcher() {
+  $('#nicheSwitcher').innerHTML = Object.entries(NICHES).map(([k, n], i) =>
+    `<button data-n="${k}" class="flex-1 lg:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${state.niche === k ? 'accent-bg text-slate-950 shadow' : 'text-slate-400 hover:text-white'}"><span class="sm:hidden">${n.tab.split(' ')[0]} ${n.mobile}</span><span class="hidden sm:inline">${n.tab}</span><span class="hidden xl:inline font-mono text-[10px] opacity-50 ml-1">${i + 1}</span></button>`
+  ).join('');
+  $('#nicheSwitcher').querySelectorAll('button').forEach((b) => b.onclick = () => setNiche(b.dataset.n));
+}
+
+function renderScore() {
+  const m = state.metrics, fee = 1000;
+  countUp($('#m-missed'), m.missed);
+  countUp($('#m-booked'), m.booked);
+  countUp($('#m-ghost'), m.ghost);
+  countUp($('#m-rev'), m.revenue, money);
+  countUp($('#m-roi'), m.revenue / fee, (v) => v.toFixed(1) + 'x');
+  countUp($('#m-net'), m.revenue - fee, money);
+  $('#m-bookrate').textContent = Math.round((m.booked / Math.max(1, m.missed)) * 100) + '%';
+  $('#roiBar').style.width = Math.min(100, (m.revenue / fee) * 1.5) + '%';
+}
+
+function cardHTML(l, idx) {
+  const hot = l.hot ? '<span class="text-[10px] font-bold text-red-300 bg-red-500/15 border border-red-400/20 rounded px-1.5 py-0.5">🔥 HOT</span>' : '';
+  const tagColor = l.s === 'won' ? 'text-emerald-300 bg-emerald-500/10' : l.s === 'quote' ? 'text-amber-300 bg-amber-500/10' : 'text-slate-300 bg-white/5';
+  return `<div draggable="true" data-i="${idx}" class="kcard ${l.fresh ? 'glow pop-in' : ''} group rounded-xl bg-slate-900/90 border border-white/5 hover:border-white/15 p-2.5 cursor-grab active:cursor-grabbing transition">
+    <div class="flex items-start justify-between gap-2">
+      <div class="font-semibold text-white text-sm leading-tight">${esc(l.n)}</div>
+      <div class="text-sm font-bold ${l.s === 'won' ? 'text-emerald-400' : 'text-white'} tabular-nums">${money(l.v)}</div>
+    </div>
+    <div class="text-[12px] text-slate-400 mt-0.5">📍 ${esc(l.a)}</div>
+    <div class="text-[12px] text-slate-300 mt-1">${esc(l.j)}</div>
+    <div class="flex items-center justify-between mt-2 gap-1">
+      <div class="flex gap-1 flex-wrap"><span class="text-[10px] font-semibold rounded px-1.5 py-0.5 ${tagColor}">${esc(l.t)}</span>${hot}</div>
+      ${l.s !== 'won' ? `<button data-adv="${idx}" class="opacity-60 group-hover:opacity-100 text-[11px] font-bold px-1.5 py-0.5 rounded bg-white/5 hover:accent-bg hover:text-slate-950 transition" title="Advance stage">→</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderKanban() {
+  const N = NICHES[state.niche];
+  $('#kanban').innerHTML = STAGES.map((s, si) => {
+    const items = state.leads.map((l, i) => [l, i]).filter(([l]) => l.s === s);
+    const total = items.reduce((a, [l]) => a + l.v, 0);
+    const head = s === 'won' ? 'text-emerald-300' : s === 'quote' ? 'text-amber-300' : 'text-slate-300';
+    return `<div class="kcol rounded-2xl bg-white/[.02] border border-white/5 p-2.5 flex flex-col min-h-[260px]" data-s="${s}">
+      <div class="px-1 mb-2 min-h-[34px]">
+        <div class="text-[11px] font-bold uppercase tracking-wider leading-tight ${head}">${N.stageNames[si]}</div>
+        <div class="text-[11px] text-slate-500 font-mono">${items.length} · ${money(total)}</div>
+      </div>
+      <div class="space-y-2 flex-1">${items.map(([l, i]) => cardHTML(l, i)).join('')}</div>
+    </div>`;
+  }).join('');
+  state.leads.forEach((l) => delete l.fresh);
+  const open = state.leads.filter((l) => l.s !== 'won').reduce((a, l) => a + l.v, 0);
+  const won = state.leads.filter((l) => l.s === 'won').reduce((a, l) => a + l.v, 0);
+  countUp($('#pipeValue'), open, money, 500); countUp($('#wonValue'), won, money, 500);
+  wireKanban();
+}
+
+function moveLead(i, to) {
+  const l = state.leads[i]; if (!l || l.s === to) return;
+  const from = l.s; l.s = to; l.fresh = true;
+  if (to === 'won') {
+    state.metrics.revenue += l.v;
+    if (from === 'quote') { state.metrics.ghost += 1; l.t = 'Ghost quote recovered'; feed(`👻 Ghost quote recovered: ${l.n} said YES · +${money(l.v)}`, 'good'); bump('card-ghost'); }
+    else { l.t = 'Closed'; feed(`💰 ${l.n} closed · +${money(l.v)}`, 'good'); }
+    bump('card-rev'); bump('card-roi');
+  } else if (to === 'booked') { l.t = 'Booked by AI'; state.metrics.booked += 1; bump('card-booked'); feed(`📅 ${l.n} booked on Google Calendar`, 'ai'); }
+  else if (to === 'quote') { l.t = 'Day 0 · chaser armed'; feed(`📨 Quote sent to ${l.n}: 21-day chaser armed`, 'info'); }
+  else if (to === 'qual') { l.t = 'Qualifying by SMS'; }
+  renderScore(); renderKanban();
+}
+
+function wireKanban() {
+  document.querySelectorAll('.kcard').forEach((c) => {
+    c.ondragstart = (e) => { e.dataTransfer.setData('text/plain', c.dataset.i); c.style.opacity = .5; };
+    c.ondragend = () => (c.style.opacity = 1);
+  });
+  document.querySelectorAll('.kcol').forEach((col) => {
+    col.ondragover = (e) => { e.preventDefault(); col.classList.add('drag-over'); };
+    col.ondragleave = () => col.classList.remove('drag-over');
+    col.ondrop = (e) => { e.preventDefault(); col.classList.remove('drag-over'); moveLead(Number(e.dataTransfer.getData('text/plain')), col.dataset.s); };
+  });
+  document.querySelectorAll('[data-adv]').forEach((b) => b.onclick = (e) => {
+    e.stopPropagation(); const i = Number(b.dataset.adv);
+    moveLead(i, STAGES[STAGES.indexOf(state.leads[i].s) + 1]);
+  });
+}
+
+function renderIntake(custom) {
+  const d = NICHES[state.niche].intake;
+  $('#in-name').textContent = d.name; $('#in-addr').textContent = '📍 ' + d.addr; $('#in-meta').textContent = d.meta;
+  $('#in-tags').innerHTML = d.tags.map((t) => `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${/URGENT|EMERGENCY/.test(t) ? 'bg-red-500/15 text-red-300' : 'accent-soft accent'}">${esc(t)}</span>`).join('');
+  $('#photoGrid').innerHTML = d.photos.map(([k, cap]) => `<figure class="rounded-lg overflow-hidden border border-white/10 bg-slate-950"><div class="aspect-[4/3]">${SVG[k]}</div><figcaption class="text-[10px] text-slate-400 px-1.5 py-1 truncate">${esc(cap)}</figcaption></figure>`).join('');
+  $('#in-notes').innerHTML = d.notes.map((n) => `<li class="flex gap-2"><span class="accent">▸</span><span class="text-slate-300">${esc(n)}</span></li>`).join('');
+  $('#miniMap').innerHTML = `<div class="absolute inset-0" style="background:linear-gradient(135deg,#0f1d2e,#132a24)"></div>
+    <svg viewBox="0 0 96 96" class="absolute inset-0 w-full h-full"><path d="M0 60 Q30 50 50 64 T96 58" stroke="#1d4ed8" stroke-width="8" fill="none" opacity=".55"/><path d="M10 0 L22 96 M0 30 L96 22 M60 0 L70 96" stroke="#334155" stroke-width="2.5"/><path d="M0 78 L96 84" stroke="#475569" stroke-width="4"/></svg>
+    <div class="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-full text-2xl drop-shadow">📍</div>`;
+}
+
+function renderCalc() {
+  const calls = +$('#s-calls').value, close = +$('#s-close').value / 100, ticket = +$('#s-ticket').value, cap = +$('#capture').value;
+  $('#v-calls').textContent = calls; $('#v-close').textContent = Math.round(close * 100) + '%'; $('#v-ticket').textContent = money(ticket);
+  const jobs = calls * 4.33 * close, month = jobs * ticket, year = month * 12, rec = month * cap, net = rec - 1000;
+  countUp($('#o-month'), month, money, 350); countUp($('#o-year'), year, money, 350); countUp($('#o-net'), net, (v) => (v < 0 ? '-' : '') + money(Math.abs(v)), 350);
+  $('#o-jobs').textContent = jobs.toFixed(1);
+  $('#o-mult').textContent = (rec / 1000).toFixed(1) + 'x return';
+  const maxv = Math.max(rec, 1000);
+  $('#bar-rec').style.width = (rec / maxv) * 100 + '%'; $('#bar-fee').style.width = (1000 / maxv) * 100 + '%';
+  const pay = Math.ceil(1000 / ticket);
+  $('#o-payback').textContent = pay + (pay === 1 ? ' job / mo' : ' jobs / mo');
+  countUp($('#o-y1'), rec * 12 - 13500, (v) => (v < 0 ? '-' : '') + money(Math.abs(v)), 350);
+  countUp($('#o-wait'), month, money, 350);
+}
+
+function applyCalcDefaults() {
+  const c = NICHES[state.niche].calc, t = $('#s-ticket');
+  t.min = c.min; t.max = c.max; t.step = c.step; t.value = c.ticket;
+  $('#s-calls').value = c.calls; $('#s-close').value = c.close;
+  renderCalc();
+}
+
+/* =========================================================================
+   PHONE SIMULATOR
+   ========================================================================= */
+function bubble(kind, content) {
+  const chat = $('#chat'); const wrap = document.createElement('div');
+  wrap.className = 'flex pop-in ' + (kind === 'me' || kind === 'photo' ? 'justify-end' : 'justify-start');
+  if (kind === 'ai') wrap.innerHTML = `<div class="max-w-[82%] rounded-2xl rounded-bl-md bg-slate-800 text-slate-100 px-3 py-2 whitespace-pre-line">${esc(fill(content))}</div>`;
+  else if (kind === 'me') wrap.innerHTML = `<div class="max-w-[82%] rounded-2xl rounded-br-md bg-sky-500 text-white px-3 py-2">${esc(content)}</div>`;
+  else if (kind === 'photo') wrap.innerHTML = `<div class="w-40 rounded-2xl rounded-br-md overflow-hidden border-2 border-sky-500"><div class="aspect-[4/3]">${SVG[content]}</div></div>`;
+  else if (kind === 'book') wrap.innerHTML = `<div class="max-w-[88%] rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2.5"><div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">📅 Google Calendar · Confirmed</div><div class="text-white font-semibold text-[13px] mt-0.5">${esc(content)}</div><div class="text-[11px] text-slate-400">${esc(clientName())}</div></div>`;
+  else if (kind === 'sys') wrap.innerHTML = `<div class="mx-auto text-[11px] text-slate-500 py-1">${content}</div>`;
+  else if (kind === 'typing') { wrap.innerHTML = `<div class="rounded-2xl rounded-bl-md bg-slate-800 px-3 py-2.5 typing"><span></span><span></span><span></span></div>`; wrap.id = 'typing'; }
+  chat.appendChild(wrap); chat.scrollTop = chat.scrollHeight;
+  return wrap;
+}
+
+function resetPhone() {
+  $('#chat').innerHTML = '';
+  $('#callScreen').classList.add('hidden'); $('#callScreen').classList.remove('flex');
+  $('#speedBadge').classList.add('hidden');
+  const name = clientName();
+  $('#smsName').textContent = name; $('#callName').textContent = name;
+  $('#smsAvatar').textContent = name.split(/\s+/).filter((w) => /[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  bubble('sys', 'Tap <b>Simulate Missed Call</b> to watch the AI work');
+  $('#simBtn').disabled = false; $('#simBtn').classList.remove('opacity-50');
+}
+
+async function simulate() {
+  if (state.simRunning) return;
+  const id = ++state.simId; const alive = () => id === state.simId;
+  state.simRunning = true; $('#simBtn').disabled = true; $('#simBtn').classList.add('opacity-50');
+  const N = NICHES[state.niche], S = N.sim;
+  $('#chat').innerHTML = '';
+  const cs = $('#callScreen'); cs.classList.remove('hidden'); cs.classList.add('flex');
+  $('#callLabel').textContent = `${S.caller} is calling…`; $('#callName').textContent = clientName();
+  $('#callIcon').innerHTML = '<span class="ring-anim inline-block">📞</span>';
+  feed(`📞 Incoming call from ${S.caller} (${S.area}). Crew is on a job…`, 'info');
+  await sleep(2600); if (!alive()) return;
+  $('#callLabel').textContent = 'Missed call'; $('#callIcon').innerHTML = '<span class="text-red-400">✕</span>';
+  feed(`❌ Missed call: ${S.caller}. Speed-to-lead fired`, 'hot');
+  await sleep(900); if (!alive()) return;
+  cs.classList.add('hidden'); cs.classList.remove('flex');
+  bubble('sys', `Missed call · ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+
+  const badge = $('#speedBadge'); badge.classList.remove('hidden');
+  const t0 = performance.now(); let ticking = true;
+  (function tick() { if (!ticking || !alive()) return; badge.textContent = '⚡ ' + ((performance.now() - t0) / 1000 * 3.2).toFixed(1) + 's'; requestAnimationFrame(tick); })();
+
+  state.metrics.missed += 1; renderScore(); bump('card-missed');
+  for (let k = 0; k < S.chat.length; k++) {
+    const [kind, content] = S.chat[k];
+    if (kind === 'ai') {
+      const t = bubble('typing'); await sleep(k === 0 ? 1900 : 1300); if (!alive()) return; t.remove();
+      if (k === 0) { ticking = false; badge.textContent = '⚡ Texted in 6.8s'; feed(`💬 AI texted ${S.caller} back in 6.8 seconds`, 'ai'); }
+      bubble('ai', content);
+    } else if (kind === 'me') {
+      await sleep(1500); if (!alive()) return; bubble('me', content);
+    } else if (kind === 'photo') {
+      await sleep(1300); if (!alive()) return; bubble('photo', content); feed(`📸 ${S.caller} uploaded a photo: attached to job`, 'info');
+    } else if (kind === 'book') {
+      await sleep(1600); if (!alive()) return; bubble('book', content);
+      state.leads.push({ n: S.caller, a: S.area, j: S.job, v: S.value, s: 'booked', t: S.slot, fresh: true, hot: /URGENT|EMERG|urgent|emerg|Backup|Bilge/.test(S.job + content) });
+      state.metrics.booked += 1; renderScore(); renderKanban(); bump('card-booked');
+      feed(`📅 ${S.caller} booked ${S.slot}. Added to Google Calendar + owner texted`, 'good');
+    }
+  }
+  if (!alive()) return;
+  state.simRunning = false; $('#simBtn').disabled = false; $('#simBtn').classList.remove('opacity-50');
+  toast(`✅ ${S.caller} booked with zero human touch`);
+}
+
+function recoverGhost() {
+  const i = state.leads.findIndex((l) => l.s === 'quote');
+  if (i < 0) return toast('No open quotes left to recover. Nice!');
+  feed(`📨 Day 5 chase text → ${state.leads[i].n}`, 'info');
+  setTimeout(() => moveLead(i, 'won'), 900);
+}
+
+function reviewSniper() {
+  const won = state.leads.filter((l) => l.s === 'won');
+  const who = won.length ? won[won.length - 1].n : 'Customer';
+  feed(`⭐ Job marked Complete → "rate us 1–5" sent to ${who}`, 'info');
+  setTimeout(() => { feed(`⭐ ${who} replied 5 → Google review link sent`, 'good'); toast('⭐ 5-star review link sent. 1–3★ replies alert the owner privately.'); }, 1200);
+}
+
+/* =========================================================================
+   STORM + NICHE + INIT
+   ========================================================================= */
+function openStorm() {
+  const N = NICHES[state.niche], ev = 'Tropical Storm Warning';
+  $('#stormTitle').textContent = ev;
+  $('#stormDraft').textContent = fill(N.storm(ev)) + ' Reply STOP to opt out.';
+  $('#stormCount').textContent = N.stormCount.toLocaleString();
+  $('#stormJobs').textContent = Math.round(N.stormCount * 0.06) + '+';
+  const m = $('#stormModal'); m.classList.remove('hidden'); m.classList.add('flex');
+  feed(`🌀 NWS ${ev} detected for NE Florida → blast drafted, waiting on owner`, 'hot');
+}
+function closeStorm() { const m = $('#stormModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+function setNiche(k) {
+  localStorage.setItem('soa-client-' + state.niche, clientName());
+  state.niche = k; state.simId++; state.simRunning = false;
+  const N = NICHES[k];
+  document.documentElement.style.setProperty('--accent', N.accent);
+  document.documentElement.style.setProperty('--accent-soft', N.soft);
+  $('#clientName').textContent = localStorage.getItem('soa-client-' + k) || N.client;
+  document.querySelectorAll('.nicheName').forEach((e) => (e.textContent = N.phrase));
+  $('#lbl-booked').textContent = N.bookedLabel;
+  state.metrics = { ...N.metrics };
+  state.leads = N.leads.map((l) => ({ ...l }));
+  $('#feed').innerHTML = ''; N.feed.slice().reverse().forEach((f) => feed(f, 'info'));
+  renderSwitcher(); renderScore(); renderKanban(); renderIntake(); applyCalcDefaults(); resetPhone();
+}
+
+// file upload → local preview only (nothing leaves the browser)
+$('#fileIn').addEventListener('change', (e) => {
+  const files = [...e.target.files].slice(0, 3); if (!files.length) return;
+  const grid = $('#photoGrid');
+  files.forEach((f) => {
+    const url = URL.createObjectURL(f);
+    const fig = document.createElement('figure');
+    fig.className = 'rounded-lg overflow-hidden border-2 accent-border bg-slate-950 pop-in';
+    fig.innerHTML = `<div class="aspect-[4/3]"><img src="${url}" class="w-full h-full object-cover" alt="upload"/></div><figcaption class="text-[10px] accent px-1.5 py-1 truncate">✓ ${esc(f.name)}</figcaption>`;
+    grid.prepend(fig);
+    while (grid.children.length > 3) grid.lastElementChild.remove();
+  });
+  $('#dropHint').textContent = `✓ ${files.length} photo${files.length > 1 ? 's' : ''} attached to ${NICHES[state.niche].intake.name}'s job · tech notified`;
+  feed(`📸 ${files.length} new photo(s) attached to ${NICHES[state.niche].intake.name}'s job · tech notified`, 'good');
+  e.target.value = '';
+});
+const dz = $('#dropzone');
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('accent-border'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('accent-border'));
+dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('accent-border'); const dt = new DataTransfer(); [...e.dataTransfer.files].filter((f) => f.type.startsWith('image/')).forEach((f) => dt.items.add(f)); $('#fileIn').files = dt.files; $('#fileIn').dispatchEvent(new Event('change')); });
+
+['#s-calls', '#s-close', '#s-ticket', '#capture'].forEach((s) => $(s).addEventListener('input', renderCalc));
+$('#simBtn').onclick = simulate;
+$('#ghostBtn').onclick = recoverGhost;
+$('#reviewBtn').onclick = reviewSniper;
+$('#resetBtn').onclick = () => setNiche(state.niche);
+$('#stormBtn').onclick = openStorm;
+$('#stormClose').onclick = closeStorm;
+$('#stormSend').onclick = () => {
+  const N = NICHES[state.niche]; closeStorm();
+  feed(`✅ Owner approved: storm blast queued to ${N.stormCount} opted-in customers`, 'good');
+  toast(`🌀 Storm blast queued to ${N.stormCount.toLocaleString()} customers`);
+  setTimeout(() => { feed('↩️ 14 replies in first 10 min → booking links auto-sent', 'ai'); state.metrics.booked += 6; renderScore(); bump('card-booked'); }, 1800);
+};
+$('#clientName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+$('#clientName').addEventListener('blur', () => { localStorage.setItem('soa-client-' + state.niche, clientName()); resetPhone(); });
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === '1') setNiche('pool'); else if (k === '2') setNiche('marine'); else if (k === '3') setNiche('septic');
+  else if (k === 's') simulate(); else if (k === 'g') recoverGhost(); else if (k === 'v') reviewSniper();
+  else if (k === 'w') openStorm(); else if (k === 'r') setNiche(state.niche); else if (k === 'escape') closeStorm();
+});
+
+setInterval(() => { $('#phoneClock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 1000);
+$('#monthLabel').textContent = new Date().toLocaleDateString([], { month: 'long', year: 'numeric' });
+const hashNiche = location.hash.replace('#', '');
+setNiche(NICHES[hashNiche] ? hashNiche : 'pool');
+</script>
+</body>
+</html>

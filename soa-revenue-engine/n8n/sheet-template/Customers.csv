@@ -1,0 +1,2 @@
+phone,name,email,address,neighborhood,last_service_date,service_type,sms_opt_in,status,last_reactivation_at
++19045550123,Sample Customer,sample@example.com,123 Example St,Mandarin,2023-05-10,full_rescreen,yes,active,
