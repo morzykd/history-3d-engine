@@ -33,7 +33,36 @@
   .n-pool, .n-marine, .n-septic { display:none; }
   body.pool .n-pool, body.marine .n-marine, body.septic .n-septic { display:inline; }
   body.pool div.n-pool, body.marine div.n-marine, body.septic div.n-septic { display:block; }
-  @media print { header { position:static; } body { background:#fff; color:#000; } .card { border-color:#ccc; background:#fff; } .say { color:#000; } .n-pool, .n-marine, .n-septic { display:inline !important; } }
+  @media print {
+    @page { size: letter; margin: 0.55in 0.6in; }
+    body { background:#fff; color:#111; font-size:11.5pt; line-height:1.45; }
+    header { position:static; border:0; padding:0 0 6px; background:none; }
+    header .tabs, header .jump { display:none; }
+    header b { font-size:16pt; color:#000; }
+    main { max-width:none; padding:0; }
+    h2 { color:#000; font-size:15pt; margin:18px 0 4px; break-after:avoid; }
+    h2#zoom { break-before:page; margin-top:0; }
+    h2 small, h3 { color:#0e7490; }
+    h3 { font-size:10.5pt; margin:12px 0 4px; break-after:avoid; }
+    .card { background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; margin:6px 0; break-inside:avoid; }
+    .say { color:#111; font-size:12pt; }
+    .say p { margin:0 0 6px; }
+    .dir { color:#555; font-size:10pt; }
+    .f { color:#000; background:#fef08a; padding:0 2px; font-weight:700; }
+    .obj { border-left:4px solid #0e7490; }
+    .obj .q { color:#000; font-size:11.5pt; }
+    .tip { background:#f0fdf4; border:1px solid #86efac; color:#14532d; font-size:10pt; padding:6px 10px; break-inside:avoid; }
+    .warn { background:#fffbeb; border-color:#fcd34d; color:#78350f; }
+    .stop { color:#b91c1c; background:#fee2e2; border-color:#fca5a5; }
+    code { font-size:9.5pt; }
+    span.n-pool, span.n-marine, span.n-septic { display:inline !important; }
+    div.n-pool, div.n-marine, div.n-septic, p.n-pool, p.n-marine, p.n-septic { display:block !important; }
+    span.n-pool::after, span.n-marine::after { content:" / "; }
+    div.n-pool::before, p.n-pool::before { content:"🏊 LANAI: "; font-weight:800; font-size:9.5pt; color:#0e7490; }
+    div.n-marine::before, p.n-marine::before { content:"🚤 MARINE: "; font-weight:800; font-size:9.5pt; color:#0e7490; }
+    div.n-septic::before, p.n-septic::before { content:"🚛 SEPTIC: "; font-weight:800; font-size:9.5pt; color:#0e7490; }
+    div.n-pool p, div.n-marine p, div.n-septic p { display:inline; }
+  }
 </style>
 </head>
 <body class="pool">
