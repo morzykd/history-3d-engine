@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Call Script · Cold Call + Zoom Close</title>
+<style>
+  :root { --bg:#0b0f17; --card:#121826; --line:#1f2a3d; --text:#e6edf7; --dim:#8a97ad; --acc:#22d3ee; --fill:#fbbf24; --good:#34d399; --bad:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font: 17px/1.6 -apple-system, "Segoe UI", Inter, Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:rgba(11,15,23,.95); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+  header b { font-size:15px; letter-spacing:.04em; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tabs button, .jump a { background:#18202f; color:var(--dim); border:1px solid var(--line); border-radius:10px; padding:7px 12px; font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; }
+  .tabs button.on { background:var(--acc); color:#06121a; border-color:var(--acc); }
+  .jump { display:flex; gap:6px; flex-wrap:wrap; }
+  .jump a { padding:5px 10px; font-size:13px; }
+  main { max-width:860px; margin:0 auto; padding:18px 18px 80px; }
+  h2 { margin:34px 0 6px; font-size:22px; color:#fff; }
+  h2 small { display:block; font-size:13px; font-weight:600; color:var(--acc); letter-spacing:.08em; text-transform:uppercase; }
+  h3 { margin:22px 0 6px; font-size:16px; color:var(--acc); text-transform:uppercase; letter-spacing:.06em; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin:10px 0; }
+  .say { font-size:19px; line-height:1.55; color:#fff; }
+  .say p { margin:0 0 10px; }
+  .dir { color:var(--dim); font-style:italic; font-size:15px; }
+  .f { color:var(--fill); font-weight:700; }
+  .stop { display:inline-block; background:rgba(248,113,113,.12); color:var(--bad); border:1px solid rgba(248,113,113,.35); border-radius:8px; padding:4px 10px; font-weight:800; font-size:14px; letter-spacing:.04em; }
+  .obj { border-left:4px solid var(--acc); }
+  .obj .q { color:var(--fill); font-weight:800; font-size:16px; margin-bottom:4px; }
+  .tip { background:rgba(52,211,153,.07); border:1px solid rgba(52,211,153,.25); border-radius:12px; padding:10px 14px; font-size:15px; color:#c9f5e4; }
+  .warn { background:rgba(251,191,36,.07); border-color:rgba(251,191,36,.3); color:#fde7b0; }
+  ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
+  .n-pool, .n-marine, .n-septic { display:none; }
+  body.pool .n-pool, body.marine .n-marine, body.septic .n-septic { display:inline; }
+  body.pool div.n-pool, body.marine div.n-marine, body.septic div.n-septic { display:block; }
+  @media print { header { position:static; } body { background:#fff; color:#000; } .card { border-color:#ccc; background:#fff; } .say { color:#000; } .n-pool, .n-marine, .n-septic { display:inline !important; } }
+</style>
+</head>
+<body class="pool">
+<header>
+  <b>📞 CALL SCRIPT</b>
+  <div class="tabs" id="tabs">
+    <button data-n="pool" class="on">🏊 Lanai (1)</button>
+    <button data-n="marine">🚤 Marine (2)</button>
+    <button data-n="septic">🚛 Septic (3)</button>
+  </div>
+  <nav class="jump">
+    <a href="#cold">Cold call</a><a href="#cold-obj">Call objections</a><a href="#vm">Voicemail</a><a href="#zoom">Zoom close</a><a href="#zoom-obj">Zoom objections</a>
+  </nav>
+</header>
+
+<main>
+<div class="tip"><b>Tone:</b> calm, flat, unhurried, downward inflections. Talk like a normal local guy, not a sales guy. <span class="f">[Yellow]</span> = fill in. Press <b>1 / 2 / 3</b> to switch trade. <b>Dial by hand</b>: no autodialers to cell phones.</div>
+
+<!-- ===================== SCENE 1 ===================== -->
+<h2 id="cold"><small>Scene 1 · Goal: book the 15-min look</small>The Cold Call</h2>
+
+<h3>1 · Opener (first 5 seconds)</h3>
+<div class="card say">
+  <p>"Hey, is this <span class="f">[Name]</span>?"</p>
+  <p class="dir">(wait for yes)</p>
+  <p>"<span class="f">[Name]</span>, it's Donald. You don't know me, I'm local here in Jax. Can I take 30 seconds to tell you why I called, and you tell me if it's worth keeping going?"</p>
+</div>
+
+<h3>2 · The leak question</h3>
+<div class="card say">
+  <div class="n-pool"><p>"I was looking at pool cage guys around <span class="f">[Neighborhood]</span> and had a quick question. When you're up on a ladder rescreening a luh-NYE and a homeowner calls for a quote, who grabs the phone? Or does it mostly hit voicemail?"</p></div>
+  <div class="n-marine"><p>"I was looking at mobile marine guys around <span class="f">[Marina / Area]</span> and had a quick question. When you're down in a bilge with grease on your hands and a boat owner calls about a repair, who grabs the phone? Or does it mostly hit voicemail?"</p></div>
+  <div class="n-septic"><p>"I was looking at septic companies over in <span class="f">[County / Area]</span> and had a quick question. When a homeowner has a backup at 7 PM and calls your line, does someone answer live, or does it hit voicemail till morning?"</p></div>
+  <p class="dir">Only say "I saw your truck / crew / sign" if you actually did.</p>
+</div>
+
+<h3>3 · Let him admit the leak</h3>
+<div class="card say">
+  <p class="dir">(He says: "Usually goes to voicemail while we're working.")</p>
+  <p>"Gotcha. Honestly, that just means you're out doing the work instead of sitting behind a desk. When it hits voicemail, though, how many of those people actually leave a message, versus just calling the next guy on Google?"</p>
+  <p class="dir">(Wait. Let him say most don't.)</p>
+  <p>"Yeah, that's what most crews around Jax tell me. Roughly how many calls a week do you think slip through like that while you're on a job?"</p>
+  <p class="dir">✍️ WRITE DOWN HIS NUMBER. You'll use it on the Zoom.</p>
+</div>
+
+<h3>4 · Low-pressure "against" close</h3>
+<div class="card say">
+  <p>"Look, there's nothing to buy on this call, and I'm not even sure it's a fit for your crew yet. If I could show you how to catch those missed calls automatically and turn even one or two of them into extra jobs a week, without you touching your phone, would you be against taking a 15-minute look tomorrow?"</p>
+</div>
+
+<h3>5 · Lock it in + prevent no-shows</h3>
+<div class="card say">
+  <p>"Cool. Are you usually more slammed in the mornings or afternoons?"</p>
+  <p>"Alright, I've got <span class="f">12:30</span> or <span class="f">4:30</span> tomorrow. Which works better?"</p>
+  <p>"What's the best email for the calendar invite?"</p>
+  <p class="dir">(Actually send it while you're still on the line.)</p>
+  <p>"Okay, just sent it. Can you see it? … Perfect. Hey <span class="f">[Name]</span>, so I don't double-book, is there anything outside a true emergency that would stop you from hopping on tomorrow at <span class="f">[Time]</span>?"</p>
+  <p>"Last thing: what's your average job worth, roughly? I'll have your numbers pulled up so we don't waste your time."</p>
+  <p class="dir">✍️ Write down his average ticket.</p>
+</div>
+
+<h3 id="vm">Voicemail (under 20 seconds)</h3>
+<div class="card say">
+  <p>"<span class="f">[Name]</span>, Donald here, I'm local in Jax. Quick question about the calls that hit your voicemail while you're out on jobs… kind of like this one. <span class="f">904-XXX-XXXX</span>. Again, Donald, <span class="f">904-XXX-XXXX</span>."</p>
+</div>
+
+<h3>No-show text (send the evening before)</h3>
+<div class="card say">
+  <p>"Hey <span class="f">[Name]</span>, Donald. Still good for <span class="f">[Time]</span> tomorrow? I'll have your numbers pulled up. Takes 15 min."</p>
+</div>
+
+<!-- ===================== SCENE 2 ===================== -->
+<h2 id="cold-obj"><small>Scene 2 · Never argue: agree, lower pressure, back to the leak</small>Cold Call Objections</h2>
+
+<div class="card obj say"><div class="q">"I'm busy / on a job right now."</div>
+  <p>"Totally get it. That's actually why I'm calling: when you're busy on a job, missed calls turn into lost money. What time do you wrap up today, 4:30 or 5? I'll call you back for two minutes then."</p></div>
+
+<div class="card obj say"><div class="q">"Not interested."</div>
+  <p>"Fair enough. I don't even know if your volume justifies it yet, which is why there's nothing to buy. Just out of curiosity, how many quote calls a week do you think go to voicemail when you're out in the field?"</p></div>
+
+<div class="card obj say"><div class="q">"Just send me an email."</div>
+  <p>"Happy to. What's your email? … Honestly, an email won't show you your own numbers, and that's the only part worth seeing. I'll send it right now, and let's take 15 minutes tomorrow at 4:30 so you can see the math. Fair?"</p></div>
+
+<div class="card obj say"><div class="q">"We already have a receptionist / answering service."</div>
+  <p>"That's awesome, most solid crews do. This isn't about replacing them. It's for the overflow: when they're on the other line, after 5, or on weekends when people are still calling for quotes. Does your answering service text people back and follow up on open quotes?"</p></div>
+
+<div class="card obj say"><div class="q">"How much is it?"</div>
+  <p>"Depends on your call volume. That's exactly what the 15 minutes is for. If the math doesn't make sense for you, I'll be the first to tell you. 12:30 or 4:30?"</p></div>
+
+<div class="card obj say"><div class="q">"How'd you get my number?"</div>
+  <p>"It's on your Google listing. Which is actually the line I'm calling about, ha."</p></div>
+
+<div class="card obj say"><div class="q">"Is this a robot?"</div>
+  <p>"Ha, no, just me. Funny you ask though… that's kind of what I wanted to show you."</p></div>
+
+<div class="card obj say"><div class="q">Wife / office manager answers</div>
+  <p>"No problem. Who usually handles the phones when <span class="f">[Name]</span>'s out on a job?"</p>
+  <p class="dir">(Often the better person to pitch. Run the leak question on them.)</p></div>
+
+<!-- ===================== SCENE 3 ===================== -->
+<h2 id="zoom"><small>Scene 3 · Goal: $1,500 setup + $1,000/mo</small>The 15-Minute Zoom Close</h2>
+
+<div class="tip warn"><b>Before you share your screen:</b> open <code>dashboard/index.html</code> → pick his trade (1/2/3) → click the company name and type <b>his</b> → press <b>J</b> (sets 8 calls/wk at a 1-in-8 close rate) → change the <b>calls/week</b> slider to his number and the <b>job ticket</b> slider to his average.</div>
+
+<h3>1 · Set the frame (1 min)</h3>
+<div class="card say">
+  <p>"Hey <span class="f">[Name]</span>, appreciate you hopping on. Here's how I run these so we don't waste a second. I'll ask a few quick questions about how calls and quotes come in right now. If I see money leaking out the back door, I'll show you how we plug it and what it costs. If the math makes sense, we can get started today. If not, no hard feelings at all. Sound fair?"</p>
+</div>
+
+<h3>2 · Make HIM do the math (5 min)</h3>
+<div class="card say">
+  <p>"Yesterday you said roughly <span class="f">[8]</span> calls a week hit voicemail while you're on jobs, and an average job is around <span class="f">[$2,500]</span>. Let's lowball it on purpose."</p>
+  <p>"Say <span class="f">[7 out of 8]</span> are tire-kickers and only <b>one</b> caller a week would've actually hired you. What's one extra <span class="f">[$2,500]</span> job a week come out to over a month?"</p>
+  <p class="dir">(Wait for HIM to say the number: "Ten grand.")</p>
+  <p class="dir">(Pause 2 seconds. Point at the red box on screen.)</p>
+  <p>"<span class="f">[Ten grand]</span> a month going to another Jacksonville crew, and that's if we only catch one of those <span class="f">[8]</span>. What would keeping an extra <span class="f">[$10K]</span> a month do for you right now?"</p>
+  <p class="dir">(Let him talk. That answer is why he buys.)</p>
+</div>
+
+<h3>3 · The one-sentence fix + live demo</h3>
+<div class="card say">
+  <p>"Want me to show you how we plug that exact leak?"</p>
+  <p>"Here's all it does, nothing for you to learn: we connect it to your existing number. Whenever you can't pick up in about 3 rings, it answers live, 24/7, texts the customer back in under 10 seconds, grabs their address and job details, puts it on your Google Calendar, and follows up on every open quote for 21 days until they say yes or no."</p>
+  <p class="dir">→ Press <b>S</b> (missed call → text → booked). Let it play and don't talk over it.<br>→ Press <b>G</b> (ghost quote recovered → revenue jumps).</p>
+</div>
+
+<h3>4 · Price + guarantee, then shut up</h3>
+<div class="card say">
+  <p>"You just told me missed calls are costing you around <span class="f">[$10K]</span> a month. To build this and plug it into your business, it's <b>$1,500 one time for setup</b>, and <b>$1,000 a month</b> to run and maintain it."</p>
+  <p>"And to make it a no-brainer: if it doesn't book you at least <b>3 paying jobs in your first 30 days live</b>, and you'll see every single one of them in your lead sheet, you don't pay for month two until it does."</p>
+  <p><span class="stop">STOP TALKING UNTIL HE SPEAKS</span></p>
+</div>
+<div class="tip"><b>Guarantee rules (so Day 30 isn't an argument):</b> a "paying job" = a job that came in through the missed-call text-back or the voice line and was won. The 30 days start on <b>go-live</b>, not signup. Know your break-even: for septic at a $500 ticket, 3 jobs = $1,500, which doesn't cover the fees by itself, so don't say "pays for itself twice."</div>
+
+<h3>5 · Collect + set an honest timeline</h3>
+<div class="card say">
+  <p>"Awesome. I'm dropping the setup link in the Zoom chat right now."</p>
+  <p class="dir">(Stay on while he pays.)</p>
+  <p>"Once that clears, your 24/7 voice receptionist is live within 24 hours. The texting side turns on as soon as the phone carriers approve your local 904 number, usually within about a week. I'll text you the second it's live."</p>
+  <p>"I'll send you a quick onboarding form tonight. It takes about 10 minutes, and that's how we get it sounding like your company."</p>
+</div>
+
+<!-- ===================== SCENE 4 ===================== -->
+<h2 id="zoom-obj"><small>Scene 4</small>Zoom Objections</h2>
+
+<div class="card obj say"><div class="q">"I need to think about it / talk to my wife or partner."</div>
+  <p>"Totally fair. Big decisions shouldn't be rushed. Just so I know where your head's at: on a scale of 1 to 10, how confident are you that catching those missed calls would bring in more jobs?"</p>
+  <p class="dir">(Whatever he says:)</p>
+  <p>"Okay, so it's not really whether it works. What's the main thing you want to think over? Let's look at it together right now."</p>
+  <p class="dir">If it's truly the spouse: "Makes sense. Want to grab 10 minutes with both of you tomorrow so she can see the numbers too?" Book it before you hang up.</p></div>
+
+<div class="card obj say"><div class="q">"$1,500 upfront is steep / cash flow is tight."</div>
+  <p>"I hear you. And honestly, if cash flow's tight, that's exactly why another job going to voicemail this week hurts."</p>
+  <p class="n-pool">"One rescreen from this covers the whole setup."</p>
+  <p class="n-marine">"A couple of service calls from this cover the whole setup."</p>
+  <p class="n-septic">"A few pump-outs, or one real repair, covers the whole setup."</p>
+  <p>"If we get your voice line live by tomorrow, how many missed calls do you think it catches before Friday?"</p></div>
+
+<div class="card obj say"><div class="q">"What if people hate talking to an automated system?"</div>
+  <p>"Great question. People hate clunky 'press 1' robot menus. This sounds like a normal person, and if someone does hang up, it texts them from your local 904 number within seconds. Customers don't care how the phone gets answered. They care that someone's coming to fix their <span class="n-pool">luh-NYE</span><span class="n-marine">boat</span><span class="n-septic">septic</span> before they call the next guy."</p>
+  <p class="dir">If he asks "Does it say it's AI?": "If someone asks, it's honest about it. Being straight with your customers matters."</p></div>
+
+<div class="card obj say"><div class="q">"Can we start next month?"</div>
+  <p>"We could. But you told me every week that goes by is about one <span class="f">[$2,500]</span> job going to voicemail. Thirty days is roughly <span class="f">[$10K]</span>. If we kick it off today, your voice line is live in 24 hours. Want to knock out the setup link so you're covered before the weekend?"</p></div>
+
+<div class="card obj say"><div class="q">"What's the contract / can I cancel?"</div>
+  <p>"Month to month. If it's not paying for itself, you shouldn't keep it."</p>
+  <p class="dir">(Only say this if it's your real policy. Decide before your first call.)</p></div>
+
+<div class="tip" style="margin-top:30px"><b>After every call:</b> log the outcome (booked / callback time / no), his missed calls per week, and his average ticket. Those two numbers make the Zoom.</div>
+</main>
+
+<script>
+  const set = (n) => { document.body.className = n; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.n === n)); localStorage.setItem('script-niche', n); };
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => set(b.dataset.n));
+  document.addEventListener('keydown', e => { const m = { '1': 'pool', '2': 'marine', '3': 'septic' }[e.key]; if (m) set(m); });
+  set(localStorage.getItem('script-niche') || 'pool');
+</script>
+</body>
+</html>

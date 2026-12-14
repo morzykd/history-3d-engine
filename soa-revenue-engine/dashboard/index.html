@@ -197,6 +197,8 @@
           <h2 class="font-bold text-white text-lg">Revenue Leak Calculator</h2>
           <p class="text-xs text-slate-400">Let's plug in <em>your</em> numbers, conservatively.</p>
         </div>
+        <div class="flex items-center gap-2 flex-wrap">
+        <button id="lowballBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10" title="8 calls/wk, 1-in-8 close (J)">🎯 1 job/wk <span class="font-mono opacity-50">(J)</span></button>
         <label class="text-xs text-slate-400 flex items-center gap-2">AI recovery rate
           <select id="capture" class="bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-slate-200 text-xs">
             <option value="0.5">50% (very conservative)</option>
@@ -204,6 +206,7 @@
             <option value="0.8">80% (typical)</option>
           </select>
         </label>
+        </div>
       </div>
 
       <div class="grid md:grid-cols-2 gap-6">
@@ -292,7 +295,7 @@
   </section>
 
   <footer class="text-center text-[11px] text-slate-600 pb-6">
-    Shortcuts: <span class="font-mono">1 2 3</span> niche · <span class="font-mono">S</span> simulate · <span class="font-mono">G</span> ghost quote · <span class="font-mono">V</span> review · <span class="font-mono">W</span> storm · <span class="font-mono">R</span> reset · click the company name to type your prospect's.
+    Shortcuts: <span class="font-mono">1 2 3</span> niche · <span class="font-mono">S</span> simulate · <span class="font-mono">G</span> ghost quote · <span class="font-mono">V</span> review · <span class="font-mono">W</span> storm · <span class="font-mono">J</span> 1-job/wk calculator · <span class="font-mono">R</span> reset · click the company name to type your prospect's.
   </footer>
 </main>
 
@@ -755,6 +758,8 @@ dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('ac
 
 ['#s-calls', '#s-close', '#s-ticket', '#capture'].forEach((s) => $(s).addEventListener('input', renderCalc));
 $('#simBtn').onclick = simulate;
+$('#lowballBtn').onclick = lowball;
+function lowball() { $('#s-calls').value = 8; $('#s-close').value = 13; renderCalc(); toast('🎯 Lowball: 8 missed calls/wk, only 1 in 8 hires you'); }
 $('#ghostBtn').onclick = recoverGhost;
 $('#reviewBtn').onclick = reviewSniper;
 $('#resetBtn').onclick = () => setNiche(state.niche);
@@ -774,7 +779,7 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === '1') setNiche('pool'); else if (k === '2') setNiche('marine'); else if (k === '3') setNiche('septic');
   else if (k === 's') simulate(); else if (k === 'g') recoverGhost(); else if (k === 'v') reviewSniper();
-  else if (k === 'w') openStorm(); else if (k === 'r') setNiche(state.niche); else if (k === 'escape') closeStorm();
+  else if (k === 'w') openStorm(); else if (k === 'j') lowball(); else if (k === 'r') setNiche(state.niche); else if (k === 'escape') closeStorm();
 });
 
 setInterval(() => { $('#phoneClock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 1000);
