@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Call Checklist (beats, not words)</title>
+<style>
+  :root { --bg:#0b0f17; --card:#131a26; --line:#243042; --txt:#e5ecf5; --mut:#8fa3bd; --acc:#22d3ee; --warn:#fbbf24; --pink:#f472b6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:860px; margin:0 auto; padding:24px 18px 60px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  h2 { font-size:20px; margin:30px 0 10px; padding-top:6px; border-top:2px solid var(--line); }
+  h2 small { display:block; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--acc); }
+  .sub { color:var(--mut); margin:0 0 14px; }
+  .rules { background:rgba(244,114,182,.08); border:1px solid rgba(244,114,182,.35); border-radius:12px; padding:10px 14px; }
+  .rules b { color:var(--pink); }
+  .beat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0; break-inside:avoid; }
+  .beat h3 { margin:0 0 2px; font-size:17px; }
+  .goal { color:var(--acc); font-weight:700; font-size:14px; margin-bottom:6px; }
+  ul { margin:4px 0 0; padding-left:0; list-style:none; }
+  li { padding:2px 0 2px 26px; position:relative; }
+  li::before { content:"☐"; position:absolute; left:2px; color:var(--acc); }
+  .done { margin-top:6px; font-size:14px; color:var(--warn); }
+  .done::before { content:"✅ Done when: "; font-weight:800; }
+  .avoid { font-size:14px; color:var(--mut); margin-top:2px; }
+  .avoid::before { content:"🚫 "; }
+  .mine { margin-top:8px; border-top:1px dashed var(--line); padding-top:6px; color:var(--mut); font-size:13px; min-height:34px; }
+  .mine::before { content:"✍️ My line: "; font-weight:700; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  td, th { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { color:var(--acc); font-size:13px; text-transform:uppercase; letter-spacing:.05em; }
+  .must { background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.35); border-radius:12px; padding:10px 14px; margin-top:12px; break-inside:avoid; }
+  @media print {
+    @page { size:Letter; margin:.5in; }
+    body { background:#fff; color:#000; font-size:11pt; }
+    .wrap { max-width:none; padding:0; }
+    .beat, .rules, .must { background:#fff; border-color:#999; }
+    .goal, h2 small, th, li::before { color:#0e7490; }
+    .done { color:#92400e; } .avoid, .mine, .sub { color:#444; }
+    .rules b { color:#be185d; }
+    .mine { min-height:44px; }
+    #zoom { break-before:page; }
+    table { break-inside:avoid; } h2 { break-after:avoid; break-inside:avoid; }
+  }
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>📋 Call Checklist: beats, not words</h1>
+<p class="sub">Every call, run these in order. Each beat has a <b>job</b>. Say it <b>your way</b>. Tick it off when it's done. Write your own line in the ✍️ space and practice that.</p>
+
+<div class="rules"><b>Delivery, every call:</b> ① Slow: half your normal speed. ② Statements end <b>down</b> ↘, only real questions go up. ③ Ask, then <b>shut up</b> and let them answer, even through the silence. ④ Agree before you redirect. Win the meeting, not the argument. ⑤ Stand up while you dial.</div>
+
+<!-- ============ COLD CALL ============ -->
+<h2><small>Cold call · goal: book a 15-minute look</small>The Cold Call (5 beats, about 2 minutes)</h2>
+
+<div class="beat"><h3>1 · Get permission</h3>
+  <div class="goal">Job: sound like a normal local person and earn 30 seconds.</div>
+  <ul>
+    <li>Confirm it's the owner by name</li>
+    <li>Your name + that you're local (Jax)</li>
+    <li>Admit they don't know you (honesty disarms)</li>
+    <li>Ask for 30 seconds and let <b>them</b> decide if it's worth it</li>
+  </ul>
+  <div class="done">They say "go ahead" / "what's up".</div>
+  <div class="avoid">No "how are you today?", no company pitch, no "AI" yet. Keep it under 10 seconds.</div>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>2 · The leak question</h3>
+  <div class="goal">Job: make them picture a call getting missed.</div>
+  <ul>
+    <li>Say their trade + their area (shows you looked)</li>
+    <li>Paint them <b>busy on a job</b> when a customer calls</li>
+    <li>Ask: who picks up, or does it go to voicemail?</li>
+    <li>Then stop talking</li>
+  </ul>
+  <div class="done">They admit calls go to voicemail / get missed.</div>
+  <div class="avoid">Don't fake that you saw their truck or sign if you didn't.</div>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>3 · Make them say the number</h3>
+  <div class="goal">Job: they name the problem, so it's their idea, not your pitch.</div>
+  <ul>
+    <li>Make it normal: missing calls means they're working, not lazy</li>
+    <li>Ask: do callers leave a message, or just call the next guy?</li>
+    <li>Ask: roughly how many calls a week slip through?</li>
+    <li><b>Write the number down</b></li>
+  </ul>
+  <div class="done">You have a number: missed calls per week.</div>
+  <div class="avoid">Don't tell them what they're losing. Let them say it.</div>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>4 · Ask for the look (low pressure)</h3>
+  <div class="goal">Job: get a yes to a short meeting, not a sale.</div>
+  <ul>
+    <li>Take the pressure off: nothing to buy today, might not even be a fit</li>
+    <li>One-sentence outcome: catch the missed calls → 1–2 extra jobs a week, without touching their phone</li>
+    <li>Ask if they'd be <b>against</b> a 15-minute look tomorrow</li>
+  </ul>
+  <div class="done">They say yes / "sure" / "I'm not against it".</div>
+  <div class="avoid">Don't explain how the tech works on the phone. Don't say the price.</div>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>5 · Lock it in</h3>
+  <div class="goal">Job: make the meeting real so they actually show.</div>
+  <ul>
+    <li>Ask: mornings or afternoons?</li>
+    <li>Give 2 times, and let them pick</li>
+    <li>Get their email and <b>send the invite while still on the phone</b></li>
+    <li>Commitment check: anything (besides an emergency) that would stop them showing?</li>
+    <li>Ask their average job value, so you'll have their numbers ready</li>
+    <li><b>Write it down</b></li>
+  </ul>
+  <div class="done">The invite has been seen + you have their average ticket.</div>
+  <div class="avoid">Then hang up. Don't keep selling after the yes.</div>
+  <div class="mine"></div>
+</div>
+
+<div class="must"><b>☐ Before you hang up you must have all 4:</b> ① missed calls per week ② average job value ③ day + time ④ email (invite seen). Text a reminder the night before.<br>
+<b>Voicemail:</b> name + local + one-line curiosity about missed calls + your number twice. Under 20 seconds.</div>
+
+<h2><small>Objections · formula for every single one</small>AGREE → LOWER THE PRESSURE → BACK TO THE LEAK (or the 2 times)</h2>
+<table>
+<tr><th>They say</th><th>The move (say it your way)</th></tr>
+<tr><td>"I'm busy / on a job"</td><td>Agree → that's exactly why you called (busy = missed calls) → ask what time they wrap up and call back then</td></tr>
+<tr><td>"Not interested"</td><td>Agree → you don't even know if it's a fit → just curious: how many calls a week go to voicemail?</td></tr>
+<tr><td>"Send me an email"</td><td>Agree, get the email → an email can't show <b>their</b> numbers → offer the 15-minute look with 2 times</td></tr>
+<tr><td>"Have a receptionist / service"</td><td>Compliment it → this doesn't replace them, it's for the overflow (after hours, weekends, busy line) → do they text back missed callers?</td></tr>
+<tr><td>"How much?"</td><td>Fair question → it's based on their call volume → that's what the 15 minutes is for → 2 times</td></tr>
+<tr><td>"How'd you get my number?"</td><td>From their Google listing → which is the exact line you're calling about (light laugh)</td></tr>
+<tr><td>"Is this a robot?"</td><td>Nope, a real person → funny, that's kind of what you wanted to show them</td></tr>
+<tr><td>Spouse / manager answers</td><td>No problem → who handles the phones when the owner's on a job? → run beat 2 on them</td></tr>
+</table>
+
+<!-- ============ ZOOM ============ -->
+<h2 id="zoom"><small>Zoom · goal: AI Receptionist · $750 setup + $500/mo</small>The 15-Minute Zoom (6 beats)</h2>
+
+<div class="beat"><h3>1 · Set the frame</h3>
+  <div class="goal">Job: they know the plan, and that "no" is allowed.</div>
+  <ul>
+    <li>Thank them for hopping on</li>
+    <li>The plan: a few questions → if there's a leak, show the fix + cost</li>
+    <li>If the math works you can start today. If not, no hard feelings</li>
+    <li>Get a "fair" / "sounds good"</li>
+  </ul>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>2 · Make THEM do the math</h3>
+  <div class="goal">Job: they say the dollar number out loud.</div>
+  <ul>
+    <li>Repeat their missed-calls number from the cold call</li>
+    <li>Ask how many of those would have turned into jobs</li>
+    <li>Multiply by their average ticket (dashboard on screen) → that's per month</li>
+    <li>Say where the money goes: to <b>another</b> local crew</li>
+    <li>Ask: what would keeping that extra money do for them?</li>
+    <li>Pause. Let them answer.</li>
+  </ul>
+  <div class="done">They've said a dollar amount and what it means to them.</div>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>3 · The one-sentence fix</h3>
+  <div class="goal">Job: explain it in one breath.</div>
+  <ul>
+    <li>Sarah answers every call they miss, 24/7, books the job and texts them the details</li>
+    <li>No "AI tech" talk. Outcome only.</li>
+  </ul>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>4 · Live demo: they call Sarah</h3>
+  <div class="goal">Job: they feel it themselves, so belief transfers.</div>
+  <ul>
+    <li>Tell them to grab their phone and call the demo number</li>
+    <li>Have them pretend to be a customer</li>
+    <li>Stay quiet while they talk to her</li>
+    <li>After: "So how'd she do?" Let them sell themselves</li>
+  </ul>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>5 · 🔊 Energy up → price + guarantee → silence</h3>
+  <div class="goal">Job: say the price with certainty, then let it sit.</div>
+  <ul>
+    <li><b>Energy shift</b>: sit up, louder, certain</li>
+    <li>$750 setup + $500 a month, month to month</li>
+    <li>Compare it to one job (one job covers it)</li>
+    <li>Guarantee: 3 paying jobs in the first 30 days live, or month 2 is free</li>
+    <li><b>Stop talking.</b> The first one to talk loses.</li>
+  </ul>
+  <div class="mine"></div>
+</div>
+
+<div class="beat"><h3>6 · Collect + honest timeline</h3>
+  <div class="goal">Job: money in, and they know exactly what happens next.</div>
+  <ul>
+    <li>Drop the setup link in the chat <b>while still on the call</b></li>
+    <li>Sarah answers calls within 24 hours</li>
+    <li>Texts turn on once the carrier approves the business line (about a week)</li>
+    <li>10-minute onboarding form tonight (prices, area, how they like things done)</li>
+    <li>Book the 30-day review on the calendar now</li>
+  </ul>
+  <div class="mine"></div>
+</div>
+
+<h2><small>Zoom objections · same formula</small>Agree → reframe → back to the close</h2>
+<table>
+<tr><th>They say</th><th>The move</th></tr>
+<tr><td>"Need to think about it"</td><td>Totally fair → on a 1–10 scale, how sure are you it'll bring in jobs? → so it's not whether it works → what's the main thing? Look at it together now</td></tr>
+<tr><td>"Money's tight"</td><td>I hear you → tight cash is why a missed job hurts more → one job covers the setup → how many calls does she catch by Friday?</td></tr>
+<tr><td>"Customers hate robots"</td><td>They hate press-1 menus → you just heard her → the other option isn't you answering, it's voicemail</td></tr>
+<tr><td>"What else can it do?"</td><td>A lot (quote follow-up, reviews, storm texts) → let's get her catching calls first → at the 30-day review you'll add what your real numbers say</td></tr>
+<tr><td>"Can we start later?"</td><td>We could → but each week is about [their number] going to voicemail → start today, she answers tomorrow → want the link?</td></tr>
+<tr><td>"Contract?"</td><td>Month to month → if she's not paying for herself, you shouldn't keep her</td></tr>
+</table>
+
+<h2><small>Day 30 review · goal: upgrade to Revenue Engine</small>Day 30 (4 beats)</h2>
+<div class="beat">
+  <ul>
+    <li><b>The win:</b> calls Sarah answered → booked → paid jobs → $ (their real numbers)</li>
+    <li><b>Their feeling:</b> ask how it's felt not chasing the phone. Let them talk.</li>
+    <li><b>The next leak:</b> quotes that went quiet × their ticket = $ on the table</li>
+    <li><b>The upgrade:</b> Revenue Engine texts back in seconds, chases quotes for 21 days, gets reviews → +$750 setup, $1,000/mo total</li>
+  </ul>
+</div>
+
+</div></body></html>
