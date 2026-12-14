@@ -36,6 +36,10 @@
   body.pool div.n-pool, body.marine div.n-marine, body.septic div.n-septic { display:block; }
   .e { color:#fff; font-weight:800; text-decoration:underline; text-decoration-color:var(--acc); text-decoration-thickness:2px; text-underline-offset:4px; }
   .p { color:var(--acc); font-weight:900; margin:0 3px; }
+  .d { color:#f472b6; font-weight:900; margin-left:2px; }
+  .obj .q.nosay::before { content:"IF: "; }
+  .obj .q::before { content:"THEY SAY: "; font-size:11px; letter-spacing:.08em; opacity:.7; }
+  .obj .q + p::before { content:"YOU: "; font-size:11px; font-weight:800; letter-spacing:.08em; color:var(--acc); }
   @media print {
     @page { size: letter; margin: 0.55in 0.6in; }
     body { background:#fff; color:#111; font-size:11.5pt; line-height:1.45; }
@@ -59,6 +63,7 @@
     .warn { background:#fffbeb; border-color:#fcd34d; color:#78350f; }
     .e { color:#000; text-decoration-color:#0e7490; }
     .p { color:#0e7490; }
+    .d { color:#be185d; }
     .stop { color:#b91c1c; background:#fee2e2; border-color:#fca5a5; }
     code { font-size:9.5pt; }
     span.n-pool, span.n-marine, span.n-septic { display:inline !important; }
@@ -85,7 +90,7 @@
 </header>
 
 <main>
-<div class="tip"><b>Tone:</b> <b>Cold call:</b> calm, flat, unhurried, downward inflections; a normal local guy, not a sales guy. <b>Zoom demo:</b> switch to certainty and excitement (see the 🔊 cue). <span class="f">[Yellow]</span> = fill in. <span class="e">Underlined</span> = stress that word. <span class="p">/</span> = pause (half a second; <span class="p">/</span> <span class="p">/</span> = full beat). Press <b>1 / 2 / 3</b> to switch trade. <b>Dial by hand</b>: no autodialers to cell phones.</div>
+<div class="tip"><b>Tone:</b> <b>Cold call:</b> calm, flat, unhurried, downward inflections; a normal local guy, not a sales guy. <b>Zoom demo:</b> switch to certainty and excitement (see the 🔊 cue). <span class="f">[Yellow]</span> = fill in. <span class="e">Underlined</span> = stress that word. <span class="p">/</span> = pause (half a second; <span class="p">/</span> <span class="p">/</span> = full beat). <span class="d">↘</span> = drop your voice on that word (a statement, not a question). <b>Pace:</b> about half your normal talking speed, one breath per line. <b>Gray/italic text and the "THEY SAY" lines are for your eyes only. Never read them out loud.</b> Press <b>1 / 2 / 3</b> to switch trade. <b>Dial by hand</b>: no autodialers to cell phones.</div>
 
 <!-- ===================== SCENE 1 ===================== -->
 <h2 id="cold"><small>Scene 1 · Goal: book the 15-min look</small>The Cold Call</h2>
@@ -94,39 +99,39 @@
 <div class="card say">
   <p>"Hey, is this <span class="f">[Name]</span>?"</p>
   <p class="dir">(wait for yes)</p>
-  <p>"<span class="f">[Name]</span>, it's Donald. You <span class="e">don't</span> know me <span class="p">/</span> I'm local here in Jax. Can I take <span class="e">30 seconds</span> to tell you why I called <span class="p">/</span> and <span class="e">you</span> tell me if it's worth keeping going?"</p>
+  <p>"<span class="f">[Name]</span>, it's Donald.<span class="d">↘</span> <span class="p">/</span> You <span class="e">don't</span> know me.<span class="d">↘</span> <span class="p">/</span> I'm local, here in Jax.<span class="d">↘</span> <span class="p">/</span> Can I take <span class="e">30 seconds</span> to tell you why I called? <span class="p">/</span> Then <span class="e">you</span> tell me if it's worth it."</p>
 </div>
 
 <h3>2 · The leak question</h3>
 <div class="card say">
-  <div class="n-pool"><p>"I was looking at pool cage guys around <span class="f">[Neighborhood]</span> and had a quick question. When you're up on a ladder rescreening a luh-NYE and a homeowner calls for a quote, who <span class="e">grabs</span> the phone? <span class="p">/</span> Or does it mostly hit <span class="e">voicemail</span>?"</p></div>
-  <div class="n-marine"><p>"I was looking at mobile marine guys around <span class="f">[Marina / Area]</span> and had a quick question. When you're down in a bilge with grease on your hands and a boat owner calls about a repair, who <span class="e">grabs</span> the phone? <span class="p">/</span> Or does it mostly hit <span class="e">voicemail</span>?"</p></div>
-  <div class="n-septic"><p>"I was looking at septic companies over in <span class="f">[County / Area]</span> and had a quick question. When a homeowner has a backup at 7 PM and calls your line, does someone answer <span class="e">live</span> <span class="p">/</span> or does it hit voicemail till <span class="e">morning</span>?"</p></div>
+  <div class="n-pool"><p>"I was looking at pool screen companies around <span class="f">[Neighborhood]</span>.<span class="d">↘</span> Quick question. <span class="p">/</span> When you're up on a ladder on a job, and a homeowner calls for a quote, who <span class="e">grabs</span> the phone? <span class="p">/</span> Or does it mostly hit <span class="e">voicemail</span>?"</p></div>
+  <div class="n-marine"><p>"I was looking at mobile marine guys around <span class="f">[Marina / Area]</span>.<span class="d">↘</span> Quick question. <span class="p">/</span> When you're down in a bilge with grease on your hands and a boat owner calls about a repair, who <span class="e">grabs</span> the phone? <span class="p">/</span> Or does it mostly hit <span class="e">voicemail</span>?"</p></div>
+  <div class="n-septic"><p>"I was looking at septic companies over in <span class="f">[County / Area]</span>.<span class="d">↘</span> Quick question. <span class="p">/</span> When a homeowner has a backup at 7 PM and calls your line, does someone answer <span class="e">live</span> <span class="p">/</span> or does it hit voicemail till <span class="e">morning</span>?"</p></div>
   <p class="dir">Only say "I saw your truck / crew / sign" if you actually did.</p>
 </div>
 
 <h3>3 · Let him admit the leak</h3>
 <div class="card say">
   <p class="dir">(He says: "Usually goes to voicemail while we're working.")</p>
-  <p>"Gotcha. Honestly, that just means you're out doing the work instead of sitting behind a desk. When it hits voicemail, though, how many of those people <span class="e">actually</span> leave a message <span class="p">/</span> versus just calling the <span class="e">next guy</span> on Google?"</p>
+  <p>"Gotcha.<span class="d">↘</span> That just means you're out doing the work.<span class="d">↘</span> <span class="p">/</span> When it hits voicemail, though, how many of those people <span class="e">actually</span> leave a message <span class="p">/</span> versus just calling the <span class="e">next guy</span> on Google?"</p>
   <p class="dir">(Wait. Let him say most don't.)</p>
-  <p>"Yeah, that's what most crews around Jax tell me. <span class="e">Roughly</span> how many calls a week <span class="p">/</span> do you think slip through like that while you're on a job?"</p>
+  <p>"Yeah.<span class="d">↘</span> That's what most crews tell me.<span class="d">↘</span> <span class="p">/</span> <span class="e">Roughly</span> how many calls a week <span class="p">/</span> do you think slip through like that while you're on a job?"</p>
   <p class="dir">✍️ WRITE DOWN HIS NUMBER. You'll use it on the Zoom.</p>
 </div>
 
 <h3>4 · Low-pressure "against" close</h3>
 <div class="card say">
-  <p>"Look, there's nothing to buy on this call, and I'm not even sure it's a fit for your crew yet. If I could show you how to catch those missed calls automatically and turn even one or two of them into extra jobs a week, without you touching your phone, would you be <span class="e">against</span> <span class="p">/</span> taking a 15-minute look tomorrow?"</p>
+  <p>"Look.<span class="d">↘</span> You're not buying anything today.<span class="d">↘</span> <span class="p">/</span> I don't even know if it's a fit yet.<span class="d">↘</span> <span class="p">/</span> If I could show you how to catch those missed calls, and turn one or two into extra jobs a week, without you touching your phone, <span class="p">/</span> would you be <span class="e">against</span> <span class="p">/</span> taking a 15-minute look tomorrow?"</p>
 </div>
 
 <h3>5 · Lock it in + prevent no-shows</h3>
 <div class="card say">
-  <p>"Cool. Are you usually more slammed in the mornings or afternoons?"</p>
-  <p>"Alright, I've got <span class="f">12:30</span> or <span class="f">4:30</span> tomorrow. Which works better?"</p>
-  <p>"What's the best email for the calendar invite?"</p>
+  <p>"Cool.<span class="d">↘</span> Are you usually more slammed in the mornings or afternoons?"</p>
+  <p>"Alright.<span class="d">↘</span> I've got <span class="f">12:30</span> or <span class="f">4:30</span> tomorrow. Which works better?"</p>
+  <p>"What email should I send the invite to?"</p>
   <p class="dir">(Actually send it while you're still on the line.)</p>
-  <p>"Okay, just sent it. Can you see it? … Perfect. Hey <span class="f">[Name]</span>, so I don't double-book, is there anything outside a true emergency that would stop you from hopping on tomorrow at <span class="f">[Time]</span>?"</p>
-  <p>"Last thing: what's your average job worth, roughly? I'll have your numbers pulled up so we don't waste your time."</p>
+  <p>"Okay, just sent it. Can you see it? … Perfect.<span class="d">↘</span> <span class="p">/</span> Hey <span class="f">[Name]</span>, one thing. <span class="p">/</span> Other than an emergency, anything that would stop you from making <span class="f">[Time]</span> tomorrow?"</p>
+  <p>"Last thing. <span class="p">/</span> What's your average job worth, roughly? I'll have your numbers pulled up so we don't waste your time."</p>
   <p class="dir">✍️ Write down his average ticket.</p>
 </div>
 
@@ -144,19 +149,19 @@
 <h2 id="cold-obj"><small>Scene 2 · Never argue: agree, lower pressure, back to the leak</small>Cold Call Objections</h2>
 
 <div class="card obj say"><div class="q">"I'm busy / on a job right now."</div>
-  <p>"Totally get it. That's actually why I'm calling: when you're busy on a job, missed calls turn into lost money. What time do you wrap up today, 4:30 or 5? I'll call you back for two minutes then."</p></div>
+  <p>"Totally get it.<span class="d">↘</span> That's why I'm calling.<span class="d">↘</span> <span class="p">/</span> When you're busy on a job, missed calls turn into lost money.<span class="d">↘</span> <span class="p">/</span> What time do you wrap up today, 4:30 or 5? I'll call you back for two minutes then."</p></div>
 
 <div class="card obj say"><div class="q">"Not interested."</div>
-  <p>"Fair enough. I don't even know if your volume justifies it yet, which is why there's nothing to buy. Just out of curiosity, how many quote calls a week do you think go to voicemail when you're out in the field?"</p></div>
+  <p>"Fair enough.<span class="d">↘</span> I don't even know if it's a fit yet.<span class="d">↘</span> <span class="p">/</span> Just curious, <span class="p">/</span> how many calls a week do you think go to voicemail when you're out in the field?"</p></div>
 
 <div class="card obj say"><div class="q">"Just send me an email."</div>
-  <p>"Happy to. What's your email? … Honestly, an email won't show you your own numbers, and that's the only part worth seeing. I'll send it right now, and let's take 15 minutes tomorrow at 4:30 so you can see the math. Fair?"</p></div>
+  <p>"Happy to. What's your email? … Got it. <span class="p">/</span> Honest though, an email can't show you your own numbers.<span class="d">↘</span> That's the only part worth seeing.<span class="d">↘</span> <span class="p">/</span> I'll send it now. <span class="p">/</span> Let's do 15 minutes tomorrow at 4:30 and I'll walk you through the math. Fair?"</p></div>
 
 <div class="card obj say"><div class="q">"We already have a receptionist / answering service."</div>
-  <p>"That's awesome, most solid crews do. This isn't about replacing them. It's for the overflow: when they're on the other line, after 5, or on weekends when people are still calling for quotes. Does your answering service text people back and follow up on open quotes?"</p></div>
+  <p>"That's awesome.<span class="d">↘</span> Most solid crews do.<span class="d">↘</span> <span class="p">/</span> This doesn't replace them.<span class="d">↘</span> It's for the overflow.<span class="d">↘</span> <span class="p">/</span> When they're on another line, after 5, on weekends. <span class="p">/</span> Quick question: do they text people back when they miss a call?"</p></div>
 
 <div class="card obj say"><div class="q">"How much is it?"</div>
-  <p>"Depends on your call volume. That's exactly what the 15 minutes is for. If the math doesn't make sense for you, I'll be the first to tell you. 12:30 or 4:30?"</p></div>
+  <p>"Fair question.<span class="d">↘</span> It's based on how many calls you get.<span class="d">↘</span> That's what the 15 minutes is for. <span class="p">/</span> If the math doesn't work, I'll be the first to tell you.<span class="d">↘</span> <span class="p">/</span> 12:30 or 4:30?"</p></div>
 
 <div class="card obj say"><div class="q">"How'd you get my number?"</div>
   <p>"It's on your Google listing. Which is actually the line I'm calling about, ha."</p></div>
@@ -164,7 +169,7 @@
 <div class="card obj say"><div class="q">"Is this a robot?"</div>
   <p>"Ha, no, just me. Funny you ask though… that's kind of what I wanted to show you."</p></div>
 
-<div class="card obj say"><div class="q">Wife / office manager answers</div>
+<div class="card obj say"><div class="q nosay">(Wife / office manager picks up)</div>
   <p>"No problem. Who usually handles the phones when <span class="f">[Name]</span>'s out on a job?"</p>
   <p class="dir">(Often the better person to pitch. Run the leak question on them.)</p></div>
 
