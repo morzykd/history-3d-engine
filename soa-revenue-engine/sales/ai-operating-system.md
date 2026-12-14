@@ -36,18 +36,27 @@ Avoid selling "AI brain" or "automations" on their own. Owners buy outcomes: *mo
 
 ---
 
-## Offer ladder (sell the first rung, upgrade at Day 30–90)
+## Offer ladder: land with the AI Receptionist, then expand
 
 | Tier | Includes | Price (suggested) |
 |---|---|---|
-| **AI Audit** (door-opener) | Audit + written plan; fee credited toward setup if they buy within 14 days | $497 |
-| **1 · Revenue Engine** | Receptionist, Speed-to-Lead, Ghost Chaser, Reviews, Reactivation, Storm, Dashboard | $1,500 setup + $1,000/mo |
+| **AI Audit** (optional door-opener) | Audit + written plan; fee credited toward setup if they buy within 14 days | $497 |
+| **0 · AI Receptionist** (what you sell to locals first) | "Sarah" answers 24/7, triages emergencies, books on Google Calendar, texts the owner every lead, plus a simple monthly call report | $750 setup + $500/mo |
+| **1 · Revenue Engine** | Tier 0 + missed-call text-back, Ghost Quote Chaser, Review Engine, Reactivation, Storm Surge, ROI Dashboard | $1,500 setup + $1,000/mo |
 | **2 · Revenue + Back Office** | Tier 1 + Cash Collector, Software Connector, Crew Dispatch, Google Profile Autopilot | $3,000 setup + $1,750/mo |
 | **3 · Full AI Operating System** | Tier 2 + Owner's AI Assistant, Photo-to-Estimate, CRM/portal, Crew Training, quarterly strategy | $6,000 setup + $2,500/mo |
 
-**Rule:** don't pitch Tier 3 to a cold lead. Land Tier 1, prove it with the dashboard at Day 30, then upgrade. The upgrade call is easy: *"You're catching the calls, and now [$X] is sitting in unpaid invoices. Want the Cash Collector on?"*
+**Why start with the receptionist:** it's one sentence to explain ("nobody hits voicemail again"), it goes live in 24 hours with no text-carrier approval wait, and it creates its own upgrade data. After 30 days you can show the owner exactly how many callers got quotes but never booked.
 
----
+**The Day 30 upgrade pitch (Tier 0 → 1):**
+> "Sarah answered [47] calls this month and booked [22]. But [11] people got a quote and went quiet, and nobody followed up. The Revenue Engine chases every one of those for 21 days automatically. At your average ticket that's about [$X] a month. Want it on?"
+
+**The Day 90 upgrade (Tier 1 → 2):**
+> "You're catching the calls and closing the quotes. Now [$X] is sitting in unpaid invoices. Want the Cash Collector on?"
+
+Upgrades credit the setup already paid: a Tier 0 → 1 upgrade costs $750 more in setup, not $1,500.
+
+**Reinvest the cash flow** (Tim Chao's point in both reels): split every setup fee into taxes, tools and tokens, ads or outreach, and paying for help where you're weak. Don't spend it on lifestyle until the snowball is rolling.
 
 ## Build order (highest $ per hour of work)
 1. **Cash Collector**: every trade has unpaid invoices, so it's the easiest upsell ever.
