@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boss Tracker · Daily Sales + Business Numbers</title>
+<style>
+  :root { --bg:#0b0f17; --card:#121826; --line:#1f2a3d; --text:#e6edf7; --dim:#8a97ad; --acc:#22d3ee; --good:#34d399; --bad:#f87171; --warn:#fbbf24; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,"Segoe UI",Inter,Roboto,sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:22px; margin:0 0 2px; } h2 { font-size:17px; margin:28px 0 10px; } .sub { color:var(--dim); font-size:13px; }
+  .grid { display:grid; gap:12px; } .g4 { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); } .g2 { grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .k { color:var(--dim); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; }
+  .v { font-size:28px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; } .v.sm { font-size:20px; }
+  .hint { color:var(--dim); font-size:12px; margin-top:2px; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:5px 0; font-size:14px; }
+  input { width:110px; background:#0b1220; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:7px 9px; font-size:15px; text-align:right; }
+  input[type=date] { width:150px; text-align:left; }
+  button { background:var(--acc); color:#06121a; border:0; border-radius:10px; padding:9px 14px; font-weight:800; cursor:pointer; font-size:14px; }
+  button.ghost { background:#18202f; color:var(--text); border:1px solid var(--line); font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; font-variant-numeric:tabular-nums; }
+  th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:right; } th:first-child, td:first-child { text-align:left; }
+  th { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  .good { color:var(--good); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .funnel div { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13.5px; }
+  .bar { height:10px; border-radius:99px; background:var(--acc); min-width:2px; }
+  .gloss dt { font-weight:800; color:var(--acc); margin-top:8px; } .gloss dd { margin:0 0 0 0; color:#cbd5e1; font-size:13.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📈 Boss Tracker</h1>
+  <div class="sub">Log your sales activity daily and see your business numbers. Everything saves in this browser only (export a backup weekly).</div>
+
+  <!-- ============ DAILY LOG ============ -->
+  <h2>1 · Today's activity</h2>
+  <div class="grid g2">
+    <div class="card">
+      <label>Date <input type="date" id="d-date" /></label>
+      <label>Dials <input type="number" min="0" id="d-dials" /></label>
+      <label>Conversations (owner picked up) <input type="number" min="0" id="d-convos" /></label>
+      <label>Demos booked <input type="number" min="0" id="d-booked" /></label>
+      <label>Demos held (they showed) <input type="number" min="0" id="d-held" /></label>
+      <label>Closes <input type="number" min="0" id="d-closes" /></label>
+      <label>Cash collected today ($) <input type="number" min="0" id="d-cash" /></label>
+      <div class="row" style="margin-top:8px"><button id="save">Save day</button><span class="hint" id="saved"></span></div>
+    </div>
+    <div class="card">
+      <div class="k">Your funnel (last 30 days)</div>
+      <div class="funnel" id="funnel"></div>
+      <div class="hint" id="perClose" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <h2>2 · Weekly scoreboard</h2>
+  <div class="card" style="overflow-x:auto"><table id="weeks"></table></div>
+
+  <!-- ============ GOAL MATH ============ -->
+  <h2>3 · What it takes to hit your goal</h2>
+  <div class="grid g2">
+    <div class="card">
+      <label>New clients I want per month <input type="number" min="1" id="g-clients" value="4" /></label>
+      <label>Workdays per month <input type="number" min="1" id="g-days" value="20" /></label>
+      <div class="hint">Uses your real conversion rates from the last 30 days (or starter estimates until you have data).</div>
+    </div>
+    <div class="card"><div class="grid g4" id="goalOut"></div></div>
+  </div>
+
+  <!-- ============ BUSINESS NUMBERS ============ -->
+  <h2>4 · Business numbers (think like the owner)</h2>
+  <div class="grid g2">
+    <div class="card">
+      <label>Active clients (start of month) <input type="number" min="0" id="b-start" value="0" /></label>
+      <label>New clients this month <input type="number" min="0" id="b-new" value="0" /></label>
+      <label>Clients lost this month <input type="number" min="0" id="b-lost" value="0" /></label>
+      <label>Avg monthly fee per client ($) <input type="number" min="0" id="b-fee" value="500" /></label>
+      <label>Avg setup fee ($) <input type="number" min="0" id="b-setup" value="750" /></label>
+      <label>Tool cost per client / month ($)<br><span class="hint">Twilio + Vapi minutes + share of n8n</span> <input type="number" min="0" id="b-cogs" value="90" /></label>
+      <label>Spend to get clients this month ($)<br><span class="hint">ads, lists, dialer, setter commissions</span> <input type="number" min="0" id="b-cac" value="0" /></label>
+      <label>Fixed business costs / month ($)<br><span class="hint">software, phone, insurance</span> <input type="number" min="0" id="b-fixed" value="200" /></label>
+      <label>Upgrade rate to Revenue Engine (%) <input type="number" min="0" max="100" id="b-up" value="30" /></label>
+    </div>
+    <div class="grid g4" id="bizOut" style="align-content:start"></div>
+  </div>
+
+  <h2>5 · The words bosses use</h2>
+  <div class="card"><dl class="gloss">
+    <dt>MRR (monthly recurring revenue)</dt><dd>What clients pay you every month without a new sale. The number that makes an agency a business.</dd>
+    <dt>Churn</dt><dd>% of clients who cancel each month. 5% churn means the average client stays ~20 months. Lower churn = everything else gets easier.</dd>
+    <dt>LTV (lifetime value)</dt><dd>Total profit one client brings you while they stay: setup + monthly profit × months they stay. Upgrades and referrals raise it.</dd>
+    <dt>CAC (customer acquisition cost)</dt><dd>What it costs to win one client: ads, lists, commissions, tools. Your own dialing time counts too, even if you don't pay yourself for it yet.</dd>
+    <dt>LTV : CAC</dt><dd>How many dollars of profit each dollar of acquisition brings back. 3:1 is healthy; under 1:1 means you lose money growing.</dd>
+    <dt>Payback period</dt><dd>Months until a new client has paid back what it cost to win them. Your setup fee shortens this. Tim's "cash flow" point.</dd>
+    <dt>Gross margin</dt><dd>% of each monthly fee left after the tools to deliver it. High margin is why recurring services beat one-off projects.</dd>
+    <dt>Net profit</dt><dd>What's left after everything. Split it: taxes, reinvest, pay yourself. Don't raise your lifestyle until it's consistent.</dd>
+  </dl></div>
+
+  <div class="row" style="margin-top:20px">
+    <button class="ghost" id="export">⬇ Export CSV backup</button>
+    <button class="ghost" id="import">⬆ Import CSV</button><input type="file" id="fileIn" accept=".csv" hidden />
+    <button class="ghost" id="clear" style="color:var(--bad)">Clear all data</button>
+  </div>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const money = (n) => (n < 0 ? '-$' : '$') + Math.round(Math.abs(n)).toLocaleString();
+const pct = (a, b) => (b ? (a / b) * 100 : 0);
+const F = ['dials', 'convos', 'booked', 'held', 'closes', 'cash'];
+let log = JSON.parse(localStorage.getItem('boss-log') || '{}');
+const today = () => new Date().toISOString().slice(0, 10);
+
+function loadDay(d) { const e = log[d] || {}; F.forEach((f) => ($('#d-' + f).value = e[f] ?? '')); }
+$('#d-date').value = today(); loadDay(today());
+$('#d-date').onchange = (e) => loadDay(e.target.value);
+$('#save').onclick = () => {
+  const d = $('#d-date').value || today(); log[d] = {};
+  F.forEach((f) => (log[d][f] = Number($('#d-' + f).value || 0)));
+  localStorage.setItem('boss-log', JSON.stringify(log));
+  $('#saved').textContent = '✓ Saved ' + d; render();
+};
+
+function sumSince(days) {
+  const cut = new Date(); cut.setDate(cut.getDate() - days + 1); const c = cut.toISOString().slice(0, 10);
+  const t = Object.fromEntries(F.map((f) => [f, 0]));
+  Object.entries(log).forEach(([d, e]) => { if (d >= c) F.forEach((f) => (t[f] += e[f] || 0)); });
+  return t;
+}
+// starter benchmarks until you have ~200 dials of your own data
+const STARTER = { convo: 0.12, book: 0.25, show: 0.7, close: 0.3 };
+function rates() {
+  const t = sumSince(30), real = t.dials >= 200;
+  return {
+    real,
+    convo: real ? t.convos / t.dials : STARTER.convo,
+    book: real && t.convos ? t.booked / t.convos : STARTER.book,
+    show: real && t.booked ? t.held / t.booked : STARTER.show,
+    close: real && t.held ? t.closes / t.held : STARTER.close,
+  };
+}
+
+function render() {
+  // funnel
+  const t = sumSince(30), steps = [['Dials', t.dials], ['Conversations', t.convos], ['Demos booked', t.booked], ['Demos held', t.held], ['Closes', t.closes]];
+  const max = Math.max(1, t.dials);
+  $('#funnel').innerHTML = steps.map(([n, v], i) => `<div><span style="width:110px">${n}</span><div class="bar" style="width:${(v / max) * 55}%"></div><b>${v}</b>${i ? `<span class="hint">${pct(v, steps[i - 1][1]).toFixed(0)}% of prev</span>` : ''}</div>`).join('');
+  $('#perClose').textContent = t.closes ? `≈ ${Math.round(t.dials / t.closes)} dials per close · ${money(t.cash)} collected in 30 days` : 'Log a few days to see dials-per-close.';
+
+  // weeks
+  const wk = {};
+  Object.entries(log).forEach(([d, e]) => {
+    const dt = new Date(d + 'T12:00:00'); dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); const k = dt.toISOString().slice(0, 10);
+    wk[k] = wk[k] || Object.fromEntries(F.map((f) => [f, 0])); F.forEach((f) => (wk[k][f] += e[f] || 0));
+  });
+  const rows = Object.entries(wk).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
+  $('#weeks').innerHTML = '<tr><th>Week of</th><th>Dials</th><th>Convos</th><th>Booked</th><th>Held</th><th>Closes</th><th>Cash</th><th>Convo %</th><th>Close %</th></tr>' +
+    (rows.length ? rows.map(([k, w]) => `<tr><td>${k}</td><td>${w.dials}</td><td>${w.convos}</td><td>${w.booked}</td><td>${w.held}</td><td><b>${w.closes}</b></td><td>${money(w.cash)}</td><td>${pct(w.convos, w.dials).toFixed(0)}%</td><td>${pct(w.closes, w.held).toFixed(0)}%</td></tr>`).join('')
+      : '<tr><td colspan="9" class="hint">No days logged yet.</td></tr>');
+
+  // goal math
+  const r = rates(), g = Number($('#g-clients').value || 1), days = Number($('#g-days').value || 20);
+  const held = g / r.close, booked = held / r.show, convos = booked / r.book, dials = convos / r.convo;
+  $('#goalOut').innerHTML = [
+    ['Dials / day', Math.ceil(dials / days), 'every workday'],
+    ['Demos to hold / mo', Math.ceil(held), `${(r.close * 100).toFixed(0)}% close rate`],
+    ['Demos to book / mo', Math.ceil(booked), `${(r.show * 100).toFixed(0)}% show rate`],
+    ['Conversations / mo', Math.ceil(convos), `${(r.convo * 100).toFixed(0)}% pick-up rate`],
+  ].map(([k, v, h]) => `<div><div class="k">${k}</div><div class="v sm">${v}</div><div class="hint">${h}</div></div>`).join('') +
+    `<div style="grid-column:1/-1" class="hint">${r.real ? '✓ Based on your last 30 days.' : '⚠️ Starter estimates. These switch to your real numbers after ~200 logged dials.'}</div>`;
+
+  // business numbers
+  const v = (id) => Number($('#' + id).value || 0);
+  const start = v('b-start'), nw = v('b-new'), lost = v('b-lost'), fee = v('b-fee'), setup = v('b-setup'), cogs = v('b-cogs'), cac = v('b-cac'), fixed = v('b-fixed'), up = v('b-up') / 100;
+  const clients = start + nw - lost, mrr = clients * fee;
+  const margin = fee ? (fee - cogs) / fee : 0;
+  const churn = start ? lost / start : 0;
+  const life = churn > 0 ? Math.min(60, 1 / churn) : 24; // assume 24 months until you have churn data
+  const upLift = up * 500 * 0.9 * life * 0.5; // upgrade adds ~$500/mo at ~90% margin, from roughly mid-life
+  const ltv = setup + (fee - cogs) * life + upLift;
+  const cacPer = nw ? (cac + 0) / nw : 0;
+  const payback = (fee - cogs) > 0 ? Math.max(0, (cacPer - setup) / (fee - cogs)) : 0;
+  const profit = mrr - clients * cogs - fixed + nw * setup - cac;
+  const card = (k, val, hint, cls = '') => `<div class="card"><div class="k">${k}</div><div class="v ${cls}">${val}</div><div class="hint">${hint}</div></div>`;
+  $('#bizOut').innerHTML =
+    card('Active clients', clients, `${nw} new · ${lost} lost`) +
+    card('MRR', money(mrr), 'recurring revenue / month', 'good') +
+    card('Gross margin', (margin * 100).toFixed(0) + '%', 'per client after tools', margin >= .7 ? 'good' : 'warn') +
+    card('Monthly churn', (churn * 100).toFixed(1) + '%', churn ? `avg client stays ~${life.toFixed(0)} mo` : 'no churn data yet (assuming 24 mo)', churn > .08 ? 'bad' : '') +
+    card('LTV per client', money(ltv), `incl. ${(up * 100).toFixed(0)}% upgrading`, 'good') +
+    card('CAC per client', nw ? money(cacPer) : '—', 'spend ÷ new clients (time not counted)') +
+    card('LTV : CAC', nw && cacPer ? (ltv / cacPer).toFixed(1) + ' : 1' : '∞ (no spend yet)', '3:1+ is healthy', nw && cacPer && ltv / cacPer < 3 ? 'warn' : 'good') +
+    card('Payback', nw && cacPer ? (payback <= 0 ? 'Day 1' : payback.toFixed(1) + ' mo') : '—', 'setup fee covers CAC = Day 1') +
+    card('Net profit this month', money(profit), 'before taxes · split it: tax / reinvest / you', profit >= 0 ? 'good' : 'bad') +
+    card('Set aside for taxes (~30%)', money(Math.max(0, profit) * .3), 'not your money');
+  localStorage.setItem('boss-biz', JSON.stringify(Object.fromEntries([...document.querySelectorAll('[id^=b-],[id^=g-]')].map((e) => [e.id, e.value]))));
+}
+const biz = JSON.parse(localStorage.getItem('boss-biz') || '{}'); Object.entries(biz).forEach(([k, val]) => { const e = document.getElementById(k); if (e) e.value = val; });
+document.querySelectorAll('[id^=b-],[id^=g-]').forEach((e) => e.addEventListener('input', render));
+
+$('#export').onclick = () => {
+  const csv = 'date,' + F.join(',') + '\n' + Object.entries(log).sort().map(([d, e]) => d + ',' + F.map((f) => e[f] || 0).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'boss-tracker-' + today() + '.csv'; a.click();
+};
+$('#import').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = async (e) => {
+  const txt = await e.target.files[0].text(); const [head, ...lines] = txt.trim().split(/\r?\n/); const cols = head.split(',');
+  lines.forEach((l) => { const p = l.split(','); const d = p[0]; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; log[d] = {}; cols.slice(1).forEach((c, i) => F.includes(c) && (log[d][c] = Number(p[i + 1] || 0))); });
+  localStorage.setItem('boss-log', JSON.stringify(log)); render(); alert('Imported ' + lines.length + ' days');
+};
+$('#clear').onclick = () => { if (confirm('Delete all logged days? Export a backup first.')) { log = {}; localStorage.removeItem('boss-log'); render(); } };
+render();
+</script>
+</body>
+</html>
