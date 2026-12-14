@@ -61,6 +61,7 @@
     <nav id="nicheSwitcher" class="flex p-1 rounded-2xl bg-slate-900/80 border border-white/5 order-3 lg:order-none w-full lg:w-auto"></nav>
 
     <div class="flex items-center gap-2">
+      <button id="planBtn" class="px-3 py-2 rounded-xl text-sm font-semibold bg-white/5 border border-white/10 hover:bg-white/10 transition" title="Switch plan (P)">📦 <span id="planLabel">AI Receptionist</span></button>
       <button id="stormBtn" class="px-3 py-2 rounded-xl text-sm font-semibold bg-amber-500/10 text-amber-300 border border-amber-400/20 hover:bg-amber-500/20 transition">🌀 Storm Alert</button>
       <button id="resetBtn" class="px-3 py-2 rounded-xl text-sm font-semibold bg-white/5 border border-white/10 hover:bg-white/10 transition" title="Reset demo (R)">↺</button>
     </div>
@@ -82,7 +83,7 @@
       <div class="glass rounded-2xl p-4 sm:p-5" id="card-missed">
         <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider"><span>Missed Calls Caught</span><span>📞</span></div>
         <div class="mt-2 text-3xl sm:text-4xl font-extrabold text-white tabular-nums" id="m-missed">0</div>
-        <div class="mt-1 text-xs text-emerald-400 font-medium">avg text-back <span class="font-mono">6.8s</span></div>
+        <div class="mt-1 text-xs text-emerald-400 font-medium" id="missedNote">avg text-back <span class="font-mono">6.8s</span></div>
       </div>
       <div class="glass rounded-2xl p-4 sm:p-5" id="card-booked">
         <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider"><span id="lbl-booked">Quotes Booked</span><span>📅</span></div>
@@ -92,7 +93,7 @@
       <div class="glass rounded-2xl p-4 sm:p-5" id="card-ghost">
         <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider"><span>Ghost Quotes Recovered</span><span>👻</span></div>
         <div class="mt-2 text-3xl sm:text-4xl font-extrabold text-white tabular-nums" id="m-ghost">0</div>
-        <div class="mt-1 text-xs text-slate-400">via 21-day auto-chaser</div>
+        <div class="mt-1 text-xs text-slate-400" id="ghostNote">via 21-day auto-chaser</div>
       </div>
       <div class="glass rounded-2xl p-4 sm:p-5 relative overflow-hidden" id="card-rev">
         <div class="absolute inset-0 bg-gradient-to-br from-emerald-500/10 to-transparent pointer-events-none"></div>
@@ -101,7 +102,7 @@
         <div class="relative mt-1 text-xs text-slate-400">closed jobs the engine touched</div>
       </div>
       <div class="col-span-2 lg:col-span-1 rounded-2xl p-4 sm:p-5 border accent-border/40 relative overflow-hidden" style="border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: linear-gradient(160deg, var(--accent-soft), rgba(255,255,255,.01));" id="card-roi">
-        <div class="flex items-center justify-between text-slate-300 text-xs font-semibold uppercase tracking-wider"><span>Return on $1,000/mo</span><span>🚀</span></div>
+        <div class="flex items-center justify-between text-slate-300 text-xs font-semibold uppercase tracking-wider"><span>Return on <span class="planFee">$500</span>/mo</span><span>🚀</span></div>
         <div class="mt-2 text-3xl sm:text-4xl font-black accent tabular-nums" id="m-roi">0x</div>
         <div class="mt-2 h-2 rounded-full bg-slate-800 overflow-hidden"><div id="roiBar" class="h-full accent-bg rounded-full transition-all duration-700" style="width:0%"></div></div>
         <div class="mt-1.5 text-xs text-slate-400"><span id="m-net">$0</span> net after fee</div>
@@ -238,7 +239,7 @@
           </div>
           <div class="rounded-2xl p-4 border" style="border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft)">
             <div class="flex items-baseline justify-between">
-              <div class="text-xs font-semibold uppercase tracking-wider text-slate-300">Net ROI / month <span class="normal-case font-normal text-slate-400">(after $1,000 fee)</span></div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-300">Net ROI / month <span class="normal-case font-normal text-slate-400">(after <span class="planFee">$500</span> fee)</span></div>
               <div class="text-sm font-bold accent tabular-nums" id="o-mult">0x</div>
             </div>
             <div class="text-4xl font-black accent tabular-nums mt-1" id="o-net">$0</div>
@@ -252,7 +253,7 @@
 
       <div class="mt-5 grid sm:grid-cols-3 gap-3 text-center">
         <div class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Pays for itself with</div><div class="text-xl font-extrabold text-white mt-0.5" id="o-payback">1 job</div></div>
-        <div class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Year-1 net (incl. $1,500 setup)</div><div class="text-xl font-extrabold text-emerald-400 mt-0.5 tabular-nums" id="o-y1">$0</div></div>
+        <div class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Year-1 net (incl. <span class="planSetup">$750</span> setup)</div><div class="text-xl font-extrabold text-emerald-400 mt-0.5 tabular-nums" id="o-y1">$0</div></div>
         <div class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Cost of waiting 1 more month</div><div class="text-xl font-extrabold text-red-400 mt-0.5 tabular-nums" id="o-wait">$0</div></div>
       </div>
       <p class="mt-3 text-[11px] text-slate-500">Monthly lost = missed calls/wk × 4.33 × close rate × avg ticket. Recovered = lost × AI recovery rate. Illustrative estimate, not a guarantee.</p>
@@ -295,7 +296,7 @@
   </section>
 
   <footer class="text-center text-[11px] text-slate-600 pb-6">
-    Shortcuts: <span class="font-mono">1 2 3</span> niche · <span class="font-mono">S</span> simulate · <span class="font-mono">G</span> ghost quote · <span class="font-mono">V</span> review · <span class="font-mono">W</span> storm · <span class="font-mono">J</span> 1-job/wk calculator · <span class="font-mono">R</span> reset · click the company name to type your prospect's.
+    Shortcuts: <span class="font-mono">1 2 3</span> niche · <span class="font-mono">S</span> simulate · <span class="font-mono">G</span> ghost quote · <span class="font-mono">V</span> review · <span class="font-mono">W</span> storm · <span class="font-mono">J</span> 1-job/wk calculator · <span class="font-mono">P</span> switch plan · <span class="font-mono">R</span> reset · click the company name to type your prospect's.
   </footer>
 </main>
 
@@ -329,6 +330,22 @@
    DATA: everything niche-specific lives here
    ========================================================================= */
 const STAGES = ['new', 'qual', 'booked', 'quote', 'won'];
+const PLANS = [
+  { key: 'rec', label: 'AI Receptionist', fee: 500, setup: 750 },
+  { key: 'eng', label: 'Revenue Engine', fee: 1000, setup: 1500 },
+];
+let planIdx = Math.max(0, PLANS.findIndex((p) => p.key === localStorage.getItem('soa-plan')));
+const plan = () => PLANS[planIdx];
+function applyPlan(announce) {
+  const p = plan();
+  document.getElementById('planLabel').textContent = p.label + ' · $' + p.fee.toLocaleString() + '/mo';
+  document.querySelectorAll('.planFee').forEach((e) => (e.textContent = '$' + p.fee.toLocaleString()));
+  document.querySelectorAll('.planSetup').forEach((e) => (e.textContent = '$' + p.setup.toLocaleString()));
+  localStorage.setItem('soa-plan', p.key);
+  if (state.metrics) { renderScore(); renderCalc(); }
+  if (announce) toast('📦 Plan: ' + p.label + ' · $' + p.setup.toLocaleString() + ' setup + $' + p.fee.toLocaleString() + '/mo');
+}
+function togglePlan() { planIdx = (planIdx + 1) % PLANS.length; applyPlan(true); }
 
 const SVG = {
   screenTear: `<svg viewBox="0 0 120 90" class="w-full h-full"><rect width="120" height="90" fill="#0f2a1d"/><rect x="6" y="6" width="108" height="78" fill="#163b2a" stroke="#cbd5e1" stroke-width="4"/><g stroke="rgba(255,255,255,.18)" stroke-width=".6">${Array.from({length:26},(_,i)=>`<line x1="${8+i*4.2}" y1="8" x2="${8+i*4.2}" y2="82"/>`).join('')}${Array.from({length:19},(_,i)=>`<line x1="8" y1="${8+i*4.1}" x2="112" y2="${8+i*4.1}"/>`).join('')}</g><path d="M40 20 L55 38 L48 44 L66 62 L58 70 L78 82 L70 60 L80 54 L62 36 L68 28 Z" fill="#05140d" stroke="#ef4444" stroke-width="1.5"/></svg>`,
@@ -509,15 +526,20 @@ function renderSwitcher() {
 }
 
 function renderScore() {
-  const m = state.metrics, fee = 1000;
+  const m = state.metrics, fee = plan().fee, recOnly = plan().key === 'rec';
+  // Receptionist plan has no ghost-quote chaser: drop that revenue and grey out the card
+  const rev = recOnly ? m.revenue - m.ghost * NICHES[state.niche].calc.ticket : m.revenue;
+  $('#card-ghost').style.opacity = recOnly ? .4 : 1;
+  $('#missedNote').innerHTML = recOnly ? 'answered by Sarah in <span class="font-mono">2 rings</span>' : 'avg text-back <span class="font-mono">6.8s</span>';
+  $('#ghostNote').textContent = recOnly ? '🔒 unlocks with Revenue Engine' : 'via 21-day auto-chaser';
   countUp($('#m-missed'), m.missed);
   countUp($('#m-booked'), m.booked);
   countUp($('#m-ghost'), m.ghost);
-  countUp($('#m-rev'), m.revenue, money);
-  countUp($('#m-roi'), m.revenue / fee, (v) => v.toFixed(1) + 'x');
-  countUp($('#m-net'), m.revenue - fee, money);
+  countUp($('#m-rev'), rev, money);
+  countUp($('#m-roi'), rev / fee, (v) => v.toFixed(1) + 'x');
+  countUp($('#m-net'), rev - fee, money);
   $('#m-bookrate').textContent = Math.round((m.booked / Math.max(1, m.missed)) * 100) + '%';
-  $('#roiBar').style.width = Math.min(100, (m.revenue / fee) * 1.5) + '%';
+  $('#roiBar').style.width = Math.min(100, (rev / fee) * 1.5) + '%';
 }
 
 function cardHTML(l, idx) {
@@ -602,15 +624,15 @@ function renderIntake(custom) {
 function renderCalc() {
   const calls = +$('#s-calls').value, close = +$('#s-close').value / 100, ticket = +$('#s-ticket').value, cap = +$('#capture').value;
   $('#v-calls').textContent = calls; $('#v-close').textContent = Math.round(close * 100) + '%'; $('#v-ticket').textContent = money(ticket);
-  const jobs = calls * 4.33 * close, month = jobs * ticket, year = month * 12, rec = month * cap, net = rec - 1000;
+  const jobs = calls * 4.33 * close, month = jobs * ticket, year = month * 12, rec = month * cap, fee = plan().fee, net = rec - fee;
   countUp($('#o-month'), month, money, 350); countUp($('#o-year'), year, money, 350); countUp($('#o-net'), net, (v) => (v < 0 ? '-' : '') + money(Math.abs(v)), 350);
   $('#o-jobs').textContent = jobs.toFixed(1);
-  $('#o-mult').textContent = (rec / 1000).toFixed(1) + 'x return';
-  const maxv = Math.max(rec, 1000);
-  $('#bar-rec').style.width = (rec / maxv) * 100 + '%'; $('#bar-fee').style.width = (1000 / maxv) * 100 + '%';
-  const pay = Math.ceil(1000 / ticket);
+  $('#o-mult').textContent = (rec / fee).toFixed(1) + 'x return';
+  const maxv = Math.max(rec, fee);
+  $('#bar-rec').style.width = (rec / maxv) * 100 + '%'; $('#bar-fee').style.width = (fee / maxv) * 100 + '%';
+  const pay = Math.ceil(fee / ticket);
   $('#o-payback').textContent = pay + (pay === 1 ? ' job / mo' : ' jobs / mo');
-  countUp($('#o-y1'), rec * 12 - 13500, (v) => (v < 0 ? '-' : '') + money(Math.abs(v)), 350);
+  countUp($('#o-y1'), rec * 12 - (plan().setup + fee * 12), (v) => (v < 0 ? '-' : '') + money(Math.abs(v)), 350);
   countUp($('#o-wait'), month, money, 350);
 }
 
@@ -758,6 +780,7 @@ dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('ac
 
 ['#s-calls', '#s-close', '#s-ticket', '#capture'].forEach((s) => $(s).addEventListener('input', renderCalc));
 $('#simBtn').onclick = simulate;
+$('#planBtn').onclick = togglePlan;
 $('#lowballBtn').onclick = lowball;
 function lowball() { $('#s-calls').value = 8; $('#s-close').value = 13; renderCalc(); toast('🎯 Lowball: 8 missed calls/wk, only 1 in 8 hires you'); }
 $('#ghostBtn').onclick = recoverGhost;
@@ -779,12 +802,13 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === '1') setNiche('pool'); else if (k === '2') setNiche('marine'); else if (k === '3') setNiche('septic');
   else if (k === 's') simulate(); else if (k === 'g') recoverGhost(); else if (k === 'v') reviewSniper();
-  else if (k === 'w') openStorm(); else if (k === 'j') lowball(); else if (k === 'r') setNiche(state.niche); else if (k === 'escape') closeStorm();
+  else if (k === 'w') openStorm(); else if (k === 'j') lowball(); else if (k === 'p') togglePlan(); else if (k === 'r') setNiche(state.niche); else if (k === 'escape') closeStorm();
 });
 
 setInterval(() => { $('#phoneClock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 1000);
 $('#monthLabel').textContent = new Date().toLocaleDateString([], { month: 'long', year: 'numeric' });
 const hashNiche = location.hash.replace('#', '');
+applyPlan(false);
 setNiche(NICHES[hashNiche] ? hashNiche : 'pool');
 </script>
 </body>
