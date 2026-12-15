@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio front desk demo</title>
+<meta name="claude:search" content="An interactive product demo of an AI front desk for movement and athletic training studios. Pick a training style, type a studio and coach name, then play an Instagram DM, a missed call or a reminder and watch the replies and booking appear on a phone screen, with the coach's alerts beside it. Looks like a shipped mobile app with a bold cobalt band, similar to a SaaS product tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0e1116,#eef1f6);--mut:light-dark(#5b6370,#9aa3b2);--line:light-dark(#e6e8ec,#232833);--band:light-dark(#1f3fff,#1530c4);--acc:#ff5a36;--card:light-dark(#ffffff,#161a22);--soft:light-dark(#f3f4f7,#1b2029)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600}
+.mark{width:30px;height:30px;border-radius:9px;background:var(--band);display:grid;place-items:center}
+.cfg{display:flex;gap:8px;flex-wrap:wrap}
+.cfg input,.cfg select{font:16px Inter,sans-serif;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;width:min(190px,100%)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hero{background:var(--band);color:#fff}
+.hero h1{font-size:clamp(34px,5vw,52px);max-width:16ch}
+.hero p.lede{color:#dfe5ff;max-width:56ch;margin:10px 0 0}
+.stage{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:28px}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.phone{background:#0b0d12;border-radius:42px;padding:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55),inset 0 0 0 2px #2a2f3a;max-width:340px;width:100%;margin-inline:auto}
+.screen{background:#fff;color:#0e1116;border-radius:32px;overflow:hidden;height:600px;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;border-bottom:1px solid #eceef2}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ff5a36,#1f3fff);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.bar b{font-size:15px;display:block;line-height:1.2}.bar small{color:#6b7280;font-size:13px}
+.thread{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.msg{max-width:82%;padding:9px 13px;border-radius:20px;font-size:14.5px;line-height:1.4;white-space:pre-line;animation:pop .25s ease-out}
+.them{align-self:flex-start;background:#eef0f3}
+.us{align-self:flex-end;background:var(--chip,#1f3fff);color:#fff}
+.sys{align-self:center;font-size:13px;color:#6b7280;text-align:center;max-width:90%}
+.card{align-self:flex-end;background:#fff;border:1px solid #e3e6eb;border-radius:16px;padding:10px 12px;font-size:13.5px;max-width:82%;box-shadow:0 4px 14px -6px rgba(0,0,0,.2)}
+.card b{display:block;font-size:14px}
+.typing{align-self:flex-end;background:#e7ebff;border-radius:20px;padding:10px 14px;display:flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:50%;background:#1f3fff;opacity:.5;animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{50%{opacity:1}}@keyframes pop{from{transform:translateY(6px);opacity:0}}
+.compose{border-top:1px solid #eceef2;padding:10px 14px;color:#9aa1ac;font-size:14px}
+.side h2{font-size:clamp(26px,3vw,34px)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.tabs button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--band);border-color:#fff}
+.btn.solid{background:var(--acc);border-color:var(--acc)}
+.coach{background:rgba(255,255,255,.1);border-radius:20px;padding:16px}
+.coach h3{font-family:Inter,sans-serif;font-weight:600;font-size:14px;color:#dfe5ff;margin-bottom:10px}
+.notes{display:flex;flex-direction:column;gap:8px;min-height:120px}
+.note{background:#fff;color:#0e1116;border-radius:14px;padding:10px 12px;font-size:14px;animation:pop .25s ease-out;display:flex;gap:10px}
+.note .ic{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;background:#ffe9e3;color:#ff5a36;font-weight:700;font-size:13px}
+.note small{display:block;color:#6b7280;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.stat{background:rgba(255,255,255,.1);border-radius:16px;padding:12px}
+.stat b{font:700 clamp(28px,4vw,38px)/1 "Barlow Condensed",sans-serif;display:block}
+.stat span{font-size:13px;color:#dfe5ff}
+.tiny{font-size:13px;color:#c9d2ff;margin-top:10px}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+@media(max-width:860px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.how{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--soft);border-radius:18px;padding:16px}
+.step b{font:700 22px/1.1 "Barlow Condensed",sans-serif;display:block;margin-bottom:6px}
+.step p{margin:0;color:var(--mut);font-size:15px}
+.sec h2{font-size:clamp(28px,3.6vw,40px)}
+.offer{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:center;margin-top:18px;background:var(--soft);border-radius:22px;padding:clamp(18px,3vw,32px)}
+@media(max-width:760px){.offer{grid-template-columns:minmax(0,1fr)}}
+.price{font:700 clamp(40px,6vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--acc)}
+.offer ul{margin:0;padding-left:18px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+<header>
+  <div class="brand"><span class="mark"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Front Desk</div>
+  <div class="cfg">
+    <input id="studio" aria-label="Studio name" value="Acro Fit">
+    <input id="coachName" aria-label="Coach first name" value="Dan">
+    <select id="style" aria-label="Training style">
+      <option value="calisthenics">Calisthenics</option>
+      <option value="movement">Movement / mobility</option>
+      <option value="performance">Speed &amp; performance</option>
+      <option value="rehab">Sports rehab</option>
+    </select>
+  </div>
+</header>
+</div></div>
+
+<section class="band hero"><div class="wrap">
+  <h1 id="headline">Every DM and missed call answered while you coach</h1>
+  <p class="lede">Replies in seconds in your studio's voice, answers the usual questions, and books the 1-on-1 assessment on your calendar. You get a text when someone books.</p>
+  <div class="stage">
+    <div class="phone"><div class="screen">
+      <div class="bar"><span class="av" id="av">TM</span><div><b id="who">tay.moves</b><small id="sub">Instagram</small></div></div>
+      <div class="thread" id="thread" aria-live="polite"></div>
+      <div class="compose" id="compose">Message…</div>
+    </div></div>
+    <div class="side">
+      <h2 id="sideTitle">Watch it work</h2>
+      <div class="tabs" role="group" aria-label="Scenario">
+        <button id="t-dm" aria-pressed="true" data-s="dm">Instagram DM</button>
+        <button id="t-call" aria-pressed="false" data-s="call">Missed call</button>
+        <button id="t-rem" aria-pressed="false" data-s="rem">Day before</button>
+        <button id="replay" class="btn solid">Play again</button>
+      </div>
+      <div class="coach">
+        <h3 id="coachTitle">What Dan sees on his phone</h3>
+        <div class="notes" id="notes"></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <p class="tiny">Sample conversation and sample week. Your studio's real numbers show up after 30 days.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>How it plugs in</h2>
+  <div class="how" id="how"></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>Founding studio pilot</h2>
+  <div class="offer">
+    <div>
+      <div class="price">30 days free</div>
+      <p style="margin:8px 0 0;color:var(--mut)">Three Jacksonville studios. I set it up and run it. You only cover the texting costs.</p>
+    </div>
+    <ul>
+      <li>Texting costs paid straight to the carrier, usually about $20–40 a month</li>
+      <li>At day 30 you see what it caught and booked</li>
+      <li>Keep it month to month, or I switch it off</li>
+      <li>If it books you sessions, a short video testimonial</li>
+    </ul>
+  </div>
+</div></section>
+
+<script>
+{
+const S={
+  calisthenics:{asmt:"Movement & Skill Assessment",look:"we check your pulling and pushing strength, your wrists and shoulders, and pick the right progressions",
+    dm:"yo do yall teach handstands? been trying for months and keep falling over 😭",goal:"handstands",
+    q:"Love that. Are you holding a wall handstand yet, or still building up to it?",a:"wall for like 20 sec",
+    fit:"Perfect base. Wall holds mean it's balance and shoulder line now, not strength. "},
+  movement:{asmt:"Movement Assessment",look:"we watch how your feet, hips and posture load, then build your plan from that",
+    dm:"my lower back is always tight after work, do you guys help with that?",goal:"back stiffness",
+    q:"For sure. Is it mostly from sitting all day, or does it flare up when you train?",a:"sitting mostly, desk job",
+    fit:"Super common. Desk days usually show up in the hips first. "},
+  performance:{asmt:"Athlete Assessment",look:"we test your sprint mechanics, your jump and landing, and where you're leaking force",
+    dm:"how much for speed training? my son runs a 5.1 forty, junior year",goal:"faster 40",
+    q:"Love it. What position does he play, and when's his next combine or camp?",a:"WR, camp in June",
+    fit:"June gives us real time. A 5.1 usually drops fastest from start mechanics. "},
+  rehab:{asmt:"Evaluation",look:"it's a full hour 1-on-1, no insurance runaround and no rushing",
+    dm:"tore my acl last year, cleared from PT but my knee still doesnt feel right for basketball",goal:"return to hoops",
+    q:"That gap between cleared and actually ready is real. Is it more confidence cutting, or pain?",a:"confidence cutting mostly",
+    fit:"That's exactly what the eval is built for. "}
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let run=0,scene="dm";
+const cfg=()=>({studio:$("studio").value.trim()||"Your Studio",coach:$("coachName").value.trim()||"Coach",style:$("style").value});
+try{const saved=JSON.parse(localStorage.getItem("fd-demo")||"{}");if(saved.studio)$("studio").value=saved.studio;if(saved.coach)$("coachName").value=saved.coach;if(S[saved.style])$("style").value=saved.style}catch(e){}
+if(S[location.hash.slice(1)])$("style").value=location.hash.slice(1);
+const save=()=>{try{const c=cfg();localStorage.setItem("fd-demo",JSON.stringify({studio:c.studio,coach:c.coach,style:c.style}))}catch(e){}};
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+const add=(cls,html)=>{const d=document.createElement("div");d.className=cls;d.innerHTML=html;$("thread").appendChild(d);$("thread").scrollTop=$("thread").scrollHeight;return d};
+const note=(ic,t,s)=>{const d=document.createElement("div");d.className="note";d.innerHTML=`<span class="ic">${ic}</span><div>${t}<small>${s}</small></div>`;$("notes").prepend(d)};
+async function typing(id,ms){const t=add("typing","<i></i><i></i><i></i>");await wait(ms);t.remove();return id===run}
+const link=c=>`book.${c.studio.toLowerCase().replace(/[^a-z0-9]+/g,"")||"studio"}.com`;
+function stats(){$("stats").innerHTML=[["41","DMs answered"],["9s","avg reply"],["14","assessments booked"]].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("")}
+async function play(){
+  const id=++run,c=cfg(),st=S[c.style],E=x=>esc(x);
+  $("thread").innerHTML="";$("notes").innerHTML="";save();
+  $("coachTitle").textContent=`What ${c.coach} sees on their phone`;
+  document.documentElement.style.setProperty("--chip","#1f3fff");
+  if(scene==="dm"){
+    $("who").textContent="tay.moves";$("sub").textContent="Instagram · active now";$("av").textContent="TM";$("compose").textContent="Message…";
+    add("sys","Today 11:42 AM");await wait(400);add("msg them",E(st.dm));
+    if(!await typing(id,1400))return;add("msg us",E(st.q));await wait(900);if(id!==run)return;
+    add("msg them",E(st.a));if(!await typing(id,1500))return;
+    add("msg us",E(`${st.fit}Everyone here starts with a 1-on-1 ${st.asmt} with ${c.coach}: ${st.look}. Grab a time here 👇`));
+    await wait(300);if(id!==run)return;add("card",`<b>${E(st.asmt)}</b>${E(link(c))}`);
+    note("DM",`<b>Hot DM</b> · @tay.moves wants help with ${E(st.goal)}`,"Assessment link sent · 9s reply");
+    await wait(1600);if(id!==run)return;add("sys","11:46 AM");add("card",`<b>Booked ✓</b>${E(st.asmt)} · Thu 5:30 PM`);
+    note("✓",`<b>New ${E(st.asmt)}</b> · Tay · Thu 5:30 PM`,"Added to your calendar");
+  } else if(scene==="call"){
+    $("who").textContent=c.studio;$("sub").textContent="Text message";$("av").textContent=c.studio.slice(0,2).toUpperCase();$("compose").textContent="Text Message";
+    add("sys","Missed call · 2:17 PM");note("C",`<b>Missed call</b> · (904) 555-0142`,`You were coaching · texted back in 6s`);
+    if(!await typing(id,1100))return;
+    add("msg us",E(`Hey, it's ${c.studio}! Sorry we missed you, ${c.coach} is coaching right now. What are you looking for: (1) ${st.goal}, (2) getting started, or (3) something else? Reply 1, 2 or 3.`));
+    await wait(1300);if(id!==run)return;add("msg them","1");
+    if(!await typing(id,1100))return;
+    add("msg us",E(`Got it. Everyone starts with a 1-on-1 ${st.asmt} with ${c.coach}: ${st.look}. Grab a time: ${link(c)}`));
+    await wait(1500);if(id!==run)return;add("card",`<b>Booked ✓</b>${E(st.asmt)} · Sat 9:00 AM`);
+    note("✓",`<b>New ${E(st.asmt)}</b> · (904) 555-0142 · Sat 9:00 AM`,"From a call you couldn't take");
+  } else {
+    $("who").textContent=c.studio;$("sub").textContent="Text message";$("av").textContent=c.studio.slice(0,2).toUpperCase();$("compose").textContent="Text Message";
+    add("sys","Wed 5:30 PM");
+    add("msg us",E(`Hey Tay, reminder: your ${st.asmt} with ${c.coach} is coming up, Thu 5:30 PM. Reply YES to confirm, or reply here if you need to move it.`));
+    await wait(1400);if(id!==run)return;add("msg them","yes!! see yall tmrw");
+    if(!await typing(id,900))return;add("msg us","Locked in 👊 See you then.");
+    note("✓",`<b>Confirmed</b> · Tay · Thu 5:30 PM`,"Reminder sent 24h before");
+    await wait(1200);if(id!==run)return;add("sys","Thu 3:30 PM");
+    add("msg us",E(`See you soon, Tay! ${st.asmt} at 5:30. Show up 5 min early so you're not rushed.`));
+  }
+}
+function how(){const c=cfg();$("how").innerHTML=[
+  ["Keep your number","Missed calls on your studio line roll into the system. Nothing changes for your callers."],
+  ["Connect Instagram","Your DMs get answered in your voice, any hour. You can jump in on any conversation."],
+  ["Book on your calendar",`People pick an ${S[c.style].asmt} time themselves. Confirmations and reminders go out on their own.`],
+  ["You just coach","You get a text for each booking. Text NOSHOW or SHOWED after, and the follow-up sends itself."]
+].map(([b,p])=>`<div class="step"><b>${esc(b)}</b><p>${esc(p)}</p></div>`).join("")}
+document.querySelectorAll(".tabs button[data-s]").forEach(b=>b.addEventListener("click",()=>{scene=b.dataset.s;document.querySelectorAll(".tabs button[data-s]").forEach(x=>x.setAttribute("aria-pressed",x===b));play()}));
+$("replay").addEventListener("click",play);
+["studio","coachName"].forEach(i=>$(i).addEventListener("change",()=>{how();play()}));
+$("style").addEventListener("change",()=>{how();play()});
+stats();how();play();
+}
+</script>
+</body>
+</html>
