@@ -9,7 +9,7 @@ const TWILIO = { twilioApi: { id: '__TWILIO_CRED_ID__', name: 'Twilio (studio su
 const SHEETS = { googleSheetsOAuth2Api: { id: '__SHEETS_CRED_ID__', name: 'Google Sheets (agency)' } };
 const add = (name, type, typeVersion, position, parameters, extra = {}) => { nodes.push({ id: uid(), name, type, typeVersion, position, parameters, ...extra }); return name; };
 const link = (from, to, out = 0) => { connections[from] = connections[from] || { main: [] }; while (connections[from].main.length <= out) connections[from].main.push([]); connections[from].main[out].push({ node: to, type: 'main', index: 0 }); };
-const codeNode = (name, pos, file) => add(name, 'n8n-nodes-base.code', 2, pos, { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: SHARED + '\n' + src(file) });
+const codeNode = (name, pos, files) => add(name, 'n8n-nodes-base.code', 2, pos, { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: [SHARED, ...[].concat(files).map(src)].join('\n') });
 const sticky = (name, content, pos, w, h) => add(name, 'n8n-nodes-base.stickyNote', 1, pos, { content, width: w, height: h, color: 4 });
 const sheet = (tab) => ({ documentId: { __rl: true, value: '__GOOGLE_SHEET_ID__', mode: 'id' }, sheetName: { __rl: true, value: tab, mode: 'name' } });
 const upsert = (name, pos, tab, key, map) => add(name, 'n8n-nodes-base.googleSheets', 4.5, pos, {
@@ -53,16 +53,31 @@ upsert('Update Lead', [920, Y2 + 160], 'Leads', 'lead_key', { ...LEAD_MAP, goal:
 link('Inbound SMS (Twilio)', 'Empty TwiML'); link('Inbound SMS (Twilio)', 'Find Lead'); link('Find Lead', 'SMS Brain');
 link('SMS Brain', 'Has Reply?'); link('Has Reply?', 'Send Reply'); link('SMS Brain', 'Alert Coach?'); link('Alert Coach?', 'Alert Coach (SMS)'); link('SMS Brain', 'Has Update?'); link('Has Update?', 'Update Lead');
 
-// LANE 3 · Instagram DM (ManyChat External Request)
+// LANE 3 · Instagram DM setter (ManyChat External Request → Claude → reply)
 const Y3 = 1060;
-sticky('Lane 3', '## 3 · Instagram DM → Booking\nManyChat (Instagram) → Default Reply / keyword flow → **External Request** POST /mv-dm with body:\n`{"first_name":"{{first_name}}","ig_username":"{{ig_username}}","text":"{{last_input_text}}","subscriber_id":"{{user_id}}"}`\nMap the response as a **Dynamic Block**.', [-480, Y3 - 140], 400, 260);
+sticky('Lane 3', '## 3 · AI DM Setter (Instagram)\nManyChat (Instagram) Default Reply → **External Request** POST /mv-dm with body:\n`{"first_name":"{{first_name}}","ig_username":"{{ig_username}}","text":"{{last_input_text}}","subscriber_id":"{{user_id}}"}`\nMap the response as a **Dynamic Block**.\nAI_SETTER=on → Claude qualifies + books in the coach\'s voice (8s timeout). Off, timeout, refusal or bad JSON → rule-based reply. Thread memory = last 8 turns in Leads.thread.', [-480, Y3 - 160], 400, 300);
 hook('Instagram DM (ManyChat)', [-40, Y3], 'mv-dm', 'responseNode');
-codeNode('DM Brain', [200, Y3], 'dm-brain.js');
-respond('Reply to ManyChat', [440, Y3 - 140], 'json', '={{ JSON.stringify($json.response) }}');
-ifSet('Hot DM?', [440, Y3], '={{ $json.ownerAlert }}');
-sms('Alert Coach (DM)', [680, Y3], '__OWNER_CELL__', '={{ $json.ownerAlert }}');
-upsert('Log DM Lead', [440, Y3 + 160], 'Leads', 'lead_key', { ...LEAD_MAP, name: '={{ $json.name }}', ig_username: '={{ $json.ig_username }}', source: 'instagram_dm', goal: '={{ $json.goal }}', notes: '={{ $json.notes }}', created_at: '={{ $json.created_at }}' });
-link('Instagram DM (ManyChat)', 'DM Brain'); link('DM Brain', 'Reply to ManyChat'); link('DM Brain', 'Hot DM?'); link('Hot DM?', 'Alert Coach (DM)'); link('DM Brain', 'Log DM Lead');
+read('Find DM Lead', [180, Y3], 'Leads', { lookupColumn: 'lead_key', lookupValue: "={{ 'ig:' + String($json.body.ig_username || '').replace('@', '') }}" });
+codeNode('Setter Prep', [400, Y3], 'setter-prep.js');
+ifSet('AI Setter On?', [620, Y3], '={{ $json.aiOn }}');
+add('Claude Setter', 'n8n-nodes-base.httpRequest', 4.2, [840, Y3 - 100], {
+  method: 'POST', url: 'https://api.anthropic.com/v1/messages',
+  authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: { parameters: [
+    { name: 'anthropic-version', value: '2026-10-21' },
+    { name: 'anthropic-beta', value: 'server-side-fallback-2026-07-01' },
+    { name: 'content-type', value: 'application/json' } ] },
+  sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.request) }}',
+  options: { timeout: 8000 },
+}, { credentials: { httpHeaderAuth: { id: '__ANTHROPIC_CRED_ID__', name: 'Anthropic API (x-api-key)' } }, onError: 'continueRegularOutput' });
+codeNode('Setter Decide', [1060, Y3], ['dm-rules.js', 'setter-decide.js']);
+respond('Reply to ManyChat', [1280, Y3 - 140], 'json', '={{ JSON.stringify($json.response) }}');
+ifSet('Alert DM?', [1280, Y3], '={{ $json.ownerAlert }}');
+sms('Alert Coach (DM)', [1500, Y3], '__OWNER_CELL__', '={{ $json.ownerAlert }}');
+upsert('Log DM Lead', [1280, Y3 + 160], 'Leads', 'lead_key', { ...LEAD_MAP, name: '={{ $json.name }}', ig_username: '={{ $json.ig_username }}', source: 'instagram_dm', goal: '={{ $json.goal }}', notes: '={{ $json.notes }}', thread: '={{ $json.thread }}', created_at: '={{ $json.created_at }}' });
+link('Instagram DM (ManyChat)', 'Find DM Lead'); link('Find DM Lead', 'Setter Prep'); link('Setter Prep', 'AI Setter On?');
+link('AI Setter On?', 'Claude Setter', 0); link('AI Setter On?', 'Setter Decide', 1); link('Claude Setter', 'Setter Decide');
+link('Setter Decide', 'Reply to ManyChat'); link('Setter Decide', 'Alert DM?'); link('Alert DM?', 'Alert Coach (DM)'); link('Setter Decide', 'Log DM Lead');
 
 // LANE 4 · Booking webhook
 const Y4 = 1560;

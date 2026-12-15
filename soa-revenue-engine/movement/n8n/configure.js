@@ -8,6 +8,11 @@ if (!['movement','performance','calisthenics','rehab'].includes(cfg.STYLE)) thro
 for (const k of ['OWNER_CELL','TWILIO_NUMBER']) if (!/^\+1\d{10}$/.test(cfg[k])) throw new Error(k + ' must be E.164 like +19045551212');
 if (cfg.VAPI_FORWARD_NUMBER && !/^\+1\d{10}$/.test(cfg.VAPI_FORWARD_NUMBER)) throw new Error('VAPI_FORWARD_NUMBER must be E.164 or empty');
 cfg.VAPI_FORWARD_NUMBER = cfg.VAPI_FORWARD_NUMBER || '';
+cfg.AI_SETTER = cfg.AI_SETTER === 'on' ? 'on' : 'off';
+cfg.SETTER_MODEL = cfg.SETTER_MODEL || 'claude-opus-5-5';
+cfg.COACH_VOICE = cfg.COACH_VOICE || 'friendly, direct, encouraging';
+if (cfg.AI_SETTER === 'on' && !cfg.ANTHROPIC_CRED_ID) throw new Error('AI_SETTER=on needs ANTHROPIC_CRED_ID (n8n Header Auth credential: x-api-key)');
+cfg.ANTHROPIC_CRED_ID = cfg.ANTHROPIC_CRED_ID || 'none';
 for (const [k, v] of Object.entries(cfg)) if (/["\\`]|\$\{/.test(String(v))) throw new Error(k + ' cannot contain double quotes, backslashes, backticks or ${');
 let s = fs.readFileSync(path.join(__dirname, 'movement-frontdesk.template.json'), 'utf8');
 const esc = (v) => String(v);

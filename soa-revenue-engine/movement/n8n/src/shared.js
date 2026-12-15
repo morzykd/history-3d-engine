@@ -12,6 +12,9 @@ const CFG = {
   hours: "__HOURS_LINE__",               // e.g. "Mon–Fri 6am–8pm, Sat 8am–12pm"
   vapiForward: "__VAPI_FORWARD_NUMBER__".startsWith("+"),
   tz: "America/New_York",
+  aiSetter: "__AI_SETTER__" === "on",     // on | off (needs an Anthropic credential in n8n)
+  setterModel: "__SETTER_MODEL__",       // e.g. claude-opus-5-5
+  voice: "__COACH_VOICE__",              // e.g. "laid back, encouraging, says 'let's get it'"
 };
 const first = (n) => (String(n || "").trim().split(/\s+/)[0] || "there");
 const e164 = (p) => { const d = String(p || "").replace(/\D/g, ""); if (!d) return ""; return d.length === 10 ? "+1" + d : (d.length === 11 && d[0] === "1" ? "+" + d : "+" + d); };

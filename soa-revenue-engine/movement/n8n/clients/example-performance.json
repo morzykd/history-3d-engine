@@ -13,5 +13,9 @@
   "VAPI_FORWARD_NUMBER": "",
   "GOOGLE_SHEET_ID": "REPLACE_WITH_SHEET_ID",
   "TWILIO_CRED_ID": "REPLACE",
-  "SHEETS_CRED_ID": "REPLACE"
+  "SHEETS_CRED_ID": "REPLACE",
+  "AI_SETTER": "on",
+  "SETTER_MODEL": "claude-opus-5-5",
+  "COACH_VOICE": "hype but real, short texts, says 'let's work'",
+  "ANTHROPIC_CRED_ID": "REPLACE"
 }

@@ -17,6 +17,7 @@ A 24/7 front desk for independent movement gyms, performance facilities, calisth
 | Cal.com (free) event type "[Assessment]" with **phone required** | $0 | studio account |
 | ManyChat Pro on the studio's Instagram | ~$15/mo | studio (or you during pilot) |
 | Google Sheet (tabs **Leads**, **Bookings** from `n8n/sheet-template/`) | $0 | you |
+| AI DM setter: Anthropic API key, stored as an n8n **Header Auth** credential (`x-api-key`) | a few cents per conversation | studio (or you during pilot) |
 | Optional voice agent (Vapi/Retell) | usage | studio |
 
 ## Build + install
@@ -40,14 +41,15 @@ Then:
 5. **Coach commands:** from the coach's cell, text the studio number `NOSHOW 9045551234` (rebook text) or `SHOWED 9045551234` (post-assessment "ready to start?" text).
 6. **Test:** call and let it ring out, then reply `1` → assessment link. DM "how much" → price reply. Book on Cal.com → confirmation. Text STOP → logged as dnc.
 
-## Lanes (42 nodes)
+## Lanes (46 nodes)
 1. Missed call / voice AI / web form → goal question text → coach alert → Leads
 2. Inbound SMS brain → assessment link, price/hours answers, YES confirmations, coach NOSHOW/SHOWED commands
-3. Instagram DM (ManyChat) → intent (pain / performance / skill / price / info) → reply + link → coach alert on hot DMs
+3. **AI DM setter:** Instagram DM (ManyChat) → Claude replies in the coach's voice, asks at most 2 qualifying questions, sends the assessment link, and hands off to the coach for complaints, billing, existing clients or minors. It remembers the last 8 turns. If the AI is off, times out (8 s, under ManyChat's 10 s limit), refuses or returns bad JSON, a rule-based reply goes out instead.
 4. Cal.com booking → confirmation text + coach alert + Bookings row
 5. Every 15 min → 24h and 2h reminders (skips any that the confirmation already covered)
 
 ## Guardrails
-- Replies are rule-based on purpose: no diagnosis, no invented prices, and a red-flag line (severe pain / numbness / can't bear weight → see a doctor).
+- SMS replies are rule-based. The DM setter's prompt forbids diagnosis, exercises and invented prices, and sends red-flag injuries to a doctor. It writes as the studio team (never claims to be the coach), and says it's the studio's assistant if asked.
+- AI setter config per studio: `AI_SETTER` (`on`/`off`), `SETTER_MODEL` (default `claude-opus-5-5` at low effort; switch to `claude-haiku-5-5` if replies run close to the timeout), `COACH_VOICE` (one line describing how the coach texts), `ANTHROPIC_CRED_ID`.
 - **Clinics that bill insurance are HIPAA covered entities.** Standard Twilio, Google Sheets and ManyChat aren't under a BAA, so don't run this stack for them as-is. Cash-only coaching studios are fine.
 - With athletes under 18, texts go to the parent's number.
