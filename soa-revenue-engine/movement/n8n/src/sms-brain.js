@@ -40,9 +40,9 @@ if (/^(stop|stopall|unsubscribe|cancel|end|quit)$/i.test(text)) {
 } else if (lead.stage === "booked" && /^(y|yes|yep|yeah|confirm)/i.test(t)) {
   reply = `Locked in, ${n} 👊 See you then.`; set(from, "booked", { status: "confirmed" });
 } else if (lead.stage === "booked" && /^(n|no|nope|can'?t|cant|reschedule|move it|change)/i.test(t)) {
-  reply = `No problem, ${n}. Pick a new time here and it'll replace the old one: ${CFG.bookingLink}`;
+  reply = `No problem, ${n}. Pick a new time here and we'll clear the old one: ${CFG.bookingLink}`;
   set(from, "rescheduling");
-  ownerAlert = `🔁 ${lead.name || from} can't make their ${CFG.assessment}: "${text}". Reschedule link sent.`;
+  ownerAlert = `🔁 ${lead.name || from} can't make their ${CFG.assessment}: "${text}". Reschedule link sent. Cancel their old slot in Cal.com.`;
 } else if (lead.stage === "showed_followup" && /^(y|yes|yep|yeah|let'?s go|ready|i'?m in)/i.test(t)) {
   reply = `Let's go, ${n}! ${CFG.coach} will text you today to lock in your start date.`;
   set(from, "ready_to_start", { status: "hot" });
