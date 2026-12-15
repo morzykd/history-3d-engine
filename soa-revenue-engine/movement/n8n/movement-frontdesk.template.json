@@ -1,0 +1,1781 @@
+{
+  "name": "__STUDIO_NAME__ · Movement Front Desk",
+  "nodes": [
+    {
+      "id": "0bc8a7ca-3f9c-45a5-85a3-557d044684c5",
+      "name": "Lane 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -140
+      ],
+      "parameters": {
+        "content": "## 1 · Missed-Call Text-Back\nTwilio Dial action → /mv-missed-call (returns TwiML).\nVapi/Retell end-of-call or any web form → /mv-lead.\nTexts the lead a 1/2/3 goal question, alerts the coach, logs to **Leads**.",
+        "width": 400,
+        "height": 240,
+        "color": 4
+      }
+    },
+    {
+      "id": "1c4cbd1b-f20d-4b27-a97c-23973a28aa80",
+      "name": "Missed Call (Twilio Dial Action)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        -80
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mv-missed-call",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "440f1909-1910-4c29-9e78-7852f4177f07"
+    },
+    {
+      "id": "ff65f101-ae63-4fa1-9608-9ac14c228321",
+      "name": "Reply TwiML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        -220
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ ['completed','answered'].includes(($json.body.DialCallStatus || '').toLowerCase()) ? '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Hangup/></Response>' : ('__VAPI_FORWARD_NUMBER__'.startsWith('+') ? '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Dial>__VAPI_FORWARD_NUMBER__</Dial></Response>' : '<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say voice=\"Polly.Joanna\">Sorry we missed you, coach is on the floor. We just texted you.</Say><Hangup/></Response>') }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b44a56d6-95d9-40f9-b6ba-e95b9c480169",
+      "name": "Web Form / Voice AI",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        120
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mv-lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "13bca965-3efe-44a7-91d2-f9349f69f8dc"
+    },
+    {
+      "id": "0d15a835-3252-4622-bd36-b73bc03f37fb",
+      "name": "Normalize Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- Shared config + copy (prepended to every Code node by build.js) ----\nconst CFG = {\n  studio: \"__STUDIO_NAME__\",\n  agent: \"__AGENT_NAME__\",               // the front-desk name, e.g. Sarah\n  coach: \"__COACH_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",           // E.164\n  style: \"__STYLE__\",                    // movement | performance | calisthenics | rehab\n  assessment: \"__ASSESSMENT_NAME__\",     // e.g. \"Movement Assessment\"\n  priceLine: \"__PRICE_LINE__\",           // e.g. \"It's $75 and it comes off your first month if you join\"\n  bookingLink: \"__BOOKING_LINK__\",\n  address: \"__STUDIO_ADDRESS__\",\n  hours: \"__HOURS_LINE__\",               // e.g. \"Mon–Fri 6am–8pm, Sat 8am–12pm\"\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"),\n  tz: \"America/New_York\",\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\nconst when = (iso) => new Date(iso).toLocaleString(\"en-US\", { timeZone: CFG.tz, weekday: \"short\", month: \"short\", day: \"numeric\", hour: \"numeric\", minute: \"2-digit\" });\n\n// What the assessment actually is, in each style's own language.\nconst STYLE = {\n  movement: {\n    floor: \"on the floor coaching\",\n    goals: [\"pain or stiffness you want gone\", \"moving better and feeling more athletic\", \"just getting started\"],\n    look: \"we watch how you move: your feet, hips, posture and how your fascia is loading, then build your plan from that\",\n  },\n  performance: {\n    floor: \"on the turf with athletes\",\n    goals: [\"more speed or a higher vertical\", \"getting ready for the season\", \"coming back from an injury\"],\n    look: \"we test your sprint mechanics, your jump and landing, and where you're leaking force, then build your plan from that\",\n  },\n  calisthenics: {\n    floor: \"coaching a class\",\n    goals: [\"building your base (first pull-up, push-ups, core)\", \"skills like muscle-ups, handstands or levers\", \"joint prep and mobility\"],\n    look: \"we check your pulling and pushing strength, your shoulder and wrist prep, and pick the right progressions for you\",\n  },\n  rehab: {\n    floor: \"with a patient\",\n    goals: [\"pain or an injury right now\", \"getting back to your sport after an injury or surgery\", \"staying healthy and performing\"],\n    look: \"it's a full 1-on-1 evaluation with \" + CFG.coach + \", no insurance runaround and no rushing between patients\",\n  },\n}[CFG.style] || null;\n\nconst RED_FLAG = \"If this is a brand-new injury with severe pain, numbness, or you can't put weight on it, please get checked by a doctor or urgent care first.\";\n\nconst COPY = {\n  textBack: (n) => `Hey ${n}, it's ${CFG.agent} with ${CFG.studio}. Sorry we missed you, ${CFG.coach} is ${STYLE.floor} right now. What's bringing you in: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  formBack: (n) => `Hey ${n}, ${CFG.agent} here with ${CFG.studio}. Got your message! Quick q so we point you right: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  book: (n) => `Got it${n === \"there\" ? \"\" : \", \" + n}. Everyone starts with a 1-on-1 ${CFG.assessment} with ${CFG.coach}: ${STYLE.look}. ${CFG.priceLine}. Grab a time here: ${CFG.bookingLink}`,\n  price: (n) => `Good question, ${n}. Programs depend on what you need, so ${CFG.coach} lays out options after your ${CFG.assessment}. ${CFG.priceLine}. Times are here: ${CFG.bookingLink}`,\n  info: () => `We're at ${CFG.address}. Hours: ${CFG.hours}. The best first step is a ${CFG.assessment}: ${CFG.bookingLink}`,\n  confirm: (n, t) => `You're booked, ${n} ✅ ${CFG.assessment} with ${CFG.coach} on ${t} at ${CFG.studio} (${CFG.address}). Wear clothes you can move in. Reply here if anything changes.`,\n  r24: (n, t) => `Hey ${n}, reminder: your ${CFG.assessment} with ${CFG.coach} is coming up: ${t}. Reply YES to confirm, or reply here if you need to move it.`,\n  r2: (n, t) => `See you soon, ${n}! ${CFG.assessment} at ${t}. ${CFG.address}. Show up 5 min early so you're not rushed.`,\n  noShow: (n) => `Hey ${n}, we missed you today! No stress, life happens. Want to grab a new time? ${CFG.bookingLink}`,\n  showed: (n) => `Hey ${n}, ${CFG.coach} here. How's your body feeling after the ${CFG.assessment}? Want me to hold your spot to start the plan we talked about? Reply YES and I'll set it up.`,\n};\n\n// Lane 1: missed call (Twilio Dial action), voice AI end-of-call (Vapi / Retell), or web form → text-back + log.\nconst out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body || item.json;\n  let phone = \"\", name = \"\", source = \"\", notes = \"\", fields = {};\n  if (b.CallSid && (b.DialCallStatus !== undefined || b.CallStatus)) {\n    const st = String(b.DialCallStatus || b.CallStatus).toLowerCase();\n    if ([\"completed\", \"answered\"].includes(st)) continue;      // coach picked up\n    if (CFG.vapiForward) continue;                            // call rolled to the voice agent; its webhook handles the text\n    phone = b.From; name = b.CallerName || \"\"; source = \"missed_call\"; notes = \"Missed call (\" + st + \")\";\n  } else if (b.message && b.message.type === \"end-of-call-report\") {\n    const m = b.message; fields = (m.analysis && m.analysis.structuredData) || {};\n    phone = fields.phone || (m.call && m.call.customer && m.call.customer.number) || (m.customer && m.customer.number);\n    name = fields.name || \"\"; source = \"voice_ai\"; notes = (m.analysis && m.analysis.summary) || \"\";\n  } else if (b.event === \"call_analyzed\" && b.call) {\n    const c = b.call; fields = (c.call_analysis && c.call_analysis.custom_analysis_data) || {};\n    phone = fields.phone || c.from_number; name = fields.name || \"\"; source = \"voice_ai\";\n    notes = (c.call_analysis && c.call_analysis.call_summary) || \"\";\n  } else {\n    phone = b.phone || b.Phone || b.phone_number;\n    name = b.name || b.full_name || [b.first_name, b.last_name].filter(Boolean).join(\" \");\n    source = b.source || \"web_form\"; notes = b.message || b.notes || \"\";\n  }\n  phone = e164(phone);\n  if (!phone || phone === CFG.ownerCell) continue;\n  const booked = fields.booked === true;\n  let smsBody;\n  if (source === \"voice_ai\") smsBody = booked ? null : COPY.book(first(name));   // booked calls get the confirmation from the booking lane\n  else smsBody = source === \"missed_call\" ? COPY.textBack(first(name)) : COPY.formBack(first(name));\n  out.push({ json: {\n    lead_key: phone, phone, name, source, notes: String(notes).slice(0, 500),\n    goal: fields.goal || \"\", stage: booked ? \"booked\" : (source === \"voice_ai\" ? \"booking_sent\" : \"qualifying\"),\n    smsBody: smsBody || \"\",\n    ownerAlert: `New ${source.replace(\"_\", \" \")} lead: ${name || \"Unknown\"} ${phone}${fields.goal ? \" · goal: \" + fields.goal : \"\"}${fields.injury_area ? \" · area: \" + fields.injury_area : \"\"}\\n${String(notes).slice(0, 280)}`,\n    created_at: now(),\n  }});\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "1cc502e7-c3f3-4fd6-8db2-d1df2eddecfd",
+      "name": "Has Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        460,
+        -140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "ffab9f7d-a634-4999-96dd-315529dd6134",
+              "leftValue": "={{ $json.smsBody }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6321b924-1d05-4aad-8c06-a08177754049",
+      "name": "Text-Back Lead",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -140
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.smsBody }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (studio subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "dc58a8e1-8b60-4b85-b540-340bf20ac111",
+      "name": "Alert Coach (Lead)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        460,
+        20
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "__OWNER_CELL__",
+        "message": "={{ $json.ownerAlert }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (studio subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "e741c9d4-3f9b-4eee-bb86-1eaf9ea17aba",
+      "name": "Log Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        460,
+        180
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_key": "={{ $json.lead_key }}",
+            "phone": "={{ $json.phone }}",
+            "stage": "={{ $json.stage }}",
+            "updated_at": "={{ $now.toISO() }}",
+            "name": "={{ $json.name }}",
+            "source": "={{ $json.source }}",
+            "goal": "={{ $json.goal }}",
+            "notes": "={{ $json.notes }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [
+            "lead_key"
+          ],
+          "schema": [
+            {
+              "id": "lead_key",
+              "displayName": "lead_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "goal",
+              "displayName": "goal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "a5c95e52-7b63-4b91-a073-f70f91d56b58",
+      "name": "Lane 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        380
+      ],
+      "parameters": {
+        "content": "## 2 · Inbound SMS Brain\nTwilio number Messaging webhook → /mv-sms-inbound.\nGoal reply → assessment link · price/hours questions · confirm YES · post-assessment YES → 💰 alert.\nCoach texts the studio line: `NOSHOW 9045551212` or `SHOWED 9045551212`.",
+        "width": 400,
+        "height": 260,
+        "color": 4
+      }
+    },
+    {
+      "id": "c30b9345-3049-444c-abfa-9662e278661e",
+      "name": "Inbound SMS (Twilio)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        520
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mv-sms-inbound",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "70057e06-4505-4bd2-9039-21c25030ff90"
+    },
+    {
+      "id": "50f4698b-f72a-4120-b810-e9ff6a8c4611",
+      "name": "Empty TwiML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        380
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "0af5b21a-e342-4584-9518-7ab9cab5647b",
+      "name": "Find Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        200,
+        520
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "lead_key",
+              "lookupValue": "={{ $json.body.From }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b5e96476-a834-4abf-8ed0-ef061f6d004c",
+      "name": "SMS Brain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        520
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- Shared config + copy (prepended to every Code node by build.js) ----\nconst CFG = {\n  studio: \"__STUDIO_NAME__\",\n  agent: \"__AGENT_NAME__\",               // the front-desk name, e.g. Sarah\n  coach: \"__COACH_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",           // E.164\n  style: \"__STYLE__\",                    // movement | performance | calisthenics | rehab\n  assessment: \"__ASSESSMENT_NAME__\",     // e.g. \"Movement Assessment\"\n  priceLine: \"__PRICE_LINE__\",           // e.g. \"It's $75 and it comes off your first month if you join\"\n  bookingLink: \"__BOOKING_LINK__\",\n  address: \"__STUDIO_ADDRESS__\",\n  hours: \"__HOURS_LINE__\",               // e.g. \"Mon–Fri 6am–8pm, Sat 8am–12pm\"\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"),\n  tz: \"America/New_York\",\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\nconst when = (iso) => new Date(iso).toLocaleString(\"en-US\", { timeZone: CFG.tz, weekday: \"short\", month: \"short\", day: \"numeric\", hour: \"numeric\", minute: \"2-digit\" });\n\n// What the assessment actually is, in each style's own language.\nconst STYLE = {\n  movement: {\n    floor: \"on the floor coaching\",\n    goals: [\"pain or stiffness you want gone\", \"moving better and feeling more athletic\", \"just getting started\"],\n    look: \"we watch how you move: your feet, hips, posture and how your fascia is loading, then build your plan from that\",\n  },\n  performance: {\n    floor: \"on the turf with athletes\",\n    goals: [\"more speed or a higher vertical\", \"getting ready for the season\", \"coming back from an injury\"],\n    look: \"we test your sprint mechanics, your jump and landing, and where you're leaking force, then build your plan from that\",\n  },\n  calisthenics: {\n    floor: \"coaching a class\",\n    goals: [\"building your base (first pull-up, push-ups, core)\", \"skills like muscle-ups, handstands or levers\", \"joint prep and mobility\"],\n    look: \"we check your pulling and pushing strength, your shoulder and wrist prep, and pick the right progressions for you\",\n  },\n  rehab: {\n    floor: \"with a patient\",\n    goals: [\"pain or an injury right now\", \"getting back to your sport after an injury or surgery\", \"staying healthy and performing\"],\n    look: \"it's a full 1-on-1 evaluation with \" + CFG.coach + \", no insurance runaround and no rushing between patients\",\n  },\n}[CFG.style] || null;\n\nconst RED_FLAG = \"If this is a brand-new injury with severe pain, numbness, or you can't put weight on it, please get checked by a doctor or urgent care first.\";\n\nconst COPY = {\n  textBack: (n) => `Hey ${n}, it's ${CFG.agent} with ${CFG.studio}. Sorry we missed you, ${CFG.coach} is ${STYLE.floor} right now. What's bringing you in: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  formBack: (n) => `Hey ${n}, ${CFG.agent} here with ${CFG.studio}. Got your message! Quick q so we point you right: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  book: (n) => `Got it${n === \"there\" ? \"\" : \", \" + n}. Everyone starts with a 1-on-1 ${CFG.assessment} with ${CFG.coach}: ${STYLE.look}. ${CFG.priceLine}. Grab a time here: ${CFG.bookingLink}`,\n  price: (n) => `Good question, ${n}. Programs depend on what you need, so ${CFG.coach} lays out options after your ${CFG.assessment}. ${CFG.priceLine}. Times are here: ${CFG.bookingLink}`,\n  info: () => `We're at ${CFG.address}. Hours: ${CFG.hours}. The best first step is a ${CFG.assessment}: ${CFG.bookingLink}`,\n  confirm: (n, t) => `You're booked, ${n} ✅ ${CFG.assessment} with ${CFG.coach} on ${t} at ${CFG.studio} (${CFG.address}). Wear clothes you can move in. Reply here if anything changes.`,\n  r24: (n, t) => `Hey ${n}, reminder: your ${CFG.assessment} with ${CFG.coach} is coming up: ${t}. Reply YES to confirm, or reply here if you need to move it.`,\n  r2: (n, t) => `See you soon, ${n}! ${CFG.assessment} at ${t}. ${CFG.address}. Show up 5 min early so you're not rushed.`,\n  noShow: (n) => `Hey ${n}, we missed you today! No stress, life happens. Want to grab a new time? ${CFG.bookingLink}`,\n  showed: (n) => `Hey ${n}, ${CFG.coach} here. How's your body feeling after the ${CFG.assessment}? Want me to hold your spot to start the plan we talked about? Reply YES and I'll set it up.`,\n};\n\n// Lane 2: every inbound text to the studio number. Owner commands: \"NOSHOW 9045551212\" / \"SHOWED 9045551212\".\nconst inbound = $('Inbound SMS (Twilio)').first().json.body || {};\nconst from = e164(inbound.From);\nconst text = String(inbound.Body || \"\").trim();\nconst t = text.toLowerCase();\nconst rows = $input.all().map((i) => i.json).filter((r) => r && r.lead_key);\nconst lead = rows[rows.length - 1] || { lead_key: from, phone: from, name: \"\", stage: \"unknown\" };\nconst n = first(lead.name);\nlet to = from, reply = \"\", ownerAlert = \"\", update = null;\nconst set = (key, stage, extra = {}) => { update = { lead_key: key, phone: key, stage, updated_at: now(), ...extra }; };\n\nconst PRICE = /\\b(price|pricing|cost|how much|rates?|\\$|membership|per month|monthly)\\b/;\nconst INFO = /\\b(where|address|location|hours|open|parking)\\b/;\nconst RED = /(can'?t (walk|bear|put weight)|numb|tingl|severe|swollen|popped|broke|fracture|just happened|emergency)/;\n\nif (/^(stop|stopall|unsubscribe|cancel|end|quit)$/i.test(text)) {\n  set(from, \"dnc\", { status: \"opted_out\" });                 // Twilio Advanced Opt-Out sends the carrier reply\n} else if (from === CFG.ownerCell) {\n  const m = text.match(/^(noshow|no show|showed)\\s+(.+)$/i);\n  if (m) {\n    const target = e164(m[2]);\n    const isNoShow = /no/i.test(m[1]);\n    to = target; reply = isNoShow ? COPY.noShow(\"there\") : COPY.showed(\"there\");\n    set(target, isNoShow ? \"no_show_rebook\" : \"showed_followup\");\n    ownerAlert = `✓ Sent ${isNoShow ? \"rebook\" : \"post-assessment\"} text to ${target}`;\n  }\n} else if (PRICE.test(t) && ![\"dnc\"].includes(lead.stage)) {\n  reply = COPY.price(n); set(from, lead.stage === \"booked\" ? \"booked\" : \"booking_sent\");\n} else if (INFO.test(t)) {\n  reply = COPY.info();\n} else if (lead.stage === \"unknown\") {\n  reply = COPY.formBack(n); set(from, \"qualifying\");\n  ownerAlert = `💬 New text from ${from}: \"${text}\". Goal question sent.`;\n} else if (lead.stage === \"qualifying\") {\n  const g = (t.match(/^\\s*([123])\\b/) || [])[1];\n  const goal = g ? STYLE.goals[Number(g) - 1] : text.slice(0, 120);\n  reply = COPY.book(n) + (RED.test(t) ? \"\\n\\n\" + RED_FLAG : \"\");\n  set(from, \"booking_sent\", { goal });\n  ownerAlert = `${RED.test(t) ? \"⚠️ \" : \"\"}${lead.name || from} replied: \"${text}\". Assessment link sent.`;\n} else if (lead.stage === \"booked\" && /^(y|yes|yep|yeah|confirm)/i.test(t)) {\n  reply = `Locked in, ${n} 👊 See you then.`; set(from, \"booked\", { status: \"confirmed\" });\n} else if (lead.stage === \"showed_followup\" && /^(y|yes|yep|yeah|let'?s go|ready|i'?m in)/i.test(t)) {\n  reply = `Let's go, ${n}! ${CFG.coach} will text you today to lock in your start date.`;\n  set(from, \"ready_to_start\", { status: \"hot\" });\n  ownerAlert = `💰 READY TO START: ${lead.name || from} said YES after the assessment. Text/call now: ${from}`;\n} else if (lead.stage === \"no_show_rebook\") {\n  reply = `No worries, ${n}. Here's the schedule, pick whatever works: ${CFG.bookingLink}`;\n} else {\n  ownerAlert = `💬 ${lead.name || from} (${lead.stage}): \"${text}\". Needs a human reply.`;\n}\nreturn [{ json: { to, reply, ownerAlert, hasUpdate: update ? \"y\" : \"\", ...(update || {}) } }];\n"
+      }
+    },
+    {
+      "id": "22fa275d-9845-4e8d-b9df-8f19c2575eda",
+      "name": "Has Reply?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        680,
+        380
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "5f751f3f-555d-4896-9d48-98e67db28cba",
+              "leftValue": "={{ $json.reply }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c4b096e3-f008-48d7-82b3-dcd5267ca082",
+      "name": "Send Reply",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        920,
+        380
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.to }}",
+        "message": "={{ $json.reply }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (studio subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "fd58e22a-ab3b-456d-8aad-02fadf369c80",
+      "name": "Alert Coach?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        680,
+        520
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "2571affe-1077-4661-918e-01f3bfbe3254",
+              "leftValue": "={{ $json.ownerAlert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e9b340b9-9882-4a52-9c3f-e936263fd178",
+      "name": "Alert Coach (SMS)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        920,
+        520
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "__OWNER_CELL__",
+        "message": "={{ $json.ownerAlert }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (studio subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "fb9b08f9-39d1-43e4-bbe5-23130fb0c313",
+      "name": "Has Update?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        680,
+        680
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "403da06e-21e4-4fc6-8458-0ebf9130207a",
+              "leftValue": "={{ $json.hasUpdate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4194a774-9683-4af1-ace9-c7284b305e95",
+      "name": "Update Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        920,
+        680
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_key": "={{ $json.lead_key }}",
+            "phone": "={{ $json.phone }}",
+            "stage": "={{ $json.stage }}",
+            "updated_at": "={{ $now.toISO() }}",
+            "goal": "={{ $json.goal || \"\" }}",
+            "status": "={{ $json.status || \"\" }}"
+          },
+          "matchingColumns": [
+            "lead_key"
+          ],
+          "schema": [
+            {
+              "id": "lead_key",
+              "displayName": "lead_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "goal",
+              "displayName": "goal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "2627a3dc-078c-48ed-bee1-db248839fc8a",
+      "name": "Lane 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        920
+      ],
+      "parameters": {
+        "content": "## 3 · Instagram DM → Booking\nManyChat (Instagram) → Default Reply / keyword flow → **External Request** POST /mv-dm with body:\n`{\"first_name\":\"{{first_name}}\",\"ig_username\":\"{{ig_username}}\",\"text\":\"{{last_input_text}}\",\"subscriber_id\":\"{{user_id}}\"}`\nMap the response as a **Dynamic Block**.",
+        "width": 400,
+        "height": 260,
+        "color": 4
+      }
+    },
+    {
+      "id": "cdd76ffb-d4bc-46de-b17f-83982605004a",
+      "name": "Instagram DM (ManyChat)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        1060
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mv-dm",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "f02fbadd-5bda-4711-b5af-6b5c84d0e075"
+    },
+    {
+      "id": "7189f783-cfb0-458a-81fa-35823ffbf678",
+      "name": "DM Brain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        1060
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- Shared config + copy (prepended to every Code node by build.js) ----\nconst CFG = {\n  studio: \"__STUDIO_NAME__\",\n  agent: \"__AGENT_NAME__\",               // the front-desk name, e.g. Sarah\n  coach: \"__COACH_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",           // E.164\n  style: \"__STYLE__\",                    // movement | performance | calisthenics | rehab\n  assessment: \"__ASSESSMENT_NAME__\",     // e.g. \"Movement Assessment\"\n  priceLine: \"__PRICE_LINE__\",           // e.g. \"It's $75 and it comes off your first month if you join\"\n  bookingLink: \"__BOOKING_LINK__\",\n  address: \"__STUDIO_ADDRESS__\",\n  hours: \"__HOURS_LINE__\",               // e.g. \"Mon–Fri 6am–8pm, Sat 8am–12pm\"\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"),\n  tz: \"America/New_York\",\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\nconst when = (iso) => new Date(iso).toLocaleString(\"en-US\", { timeZone: CFG.tz, weekday: \"short\", month: \"short\", day: \"numeric\", hour: \"numeric\", minute: \"2-digit\" });\n\n// What the assessment actually is, in each style's own language.\nconst STYLE = {\n  movement: {\n    floor: \"on the floor coaching\",\n    goals: [\"pain or stiffness you want gone\", \"moving better and feeling more athletic\", \"just getting started\"],\n    look: \"we watch how you move: your feet, hips, posture and how your fascia is loading, then build your plan from that\",\n  },\n  performance: {\n    floor: \"on the turf with athletes\",\n    goals: [\"more speed or a higher vertical\", \"getting ready for the season\", \"coming back from an injury\"],\n    look: \"we test your sprint mechanics, your jump and landing, and where you're leaking force, then build your plan from that\",\n  },\n  calisthenics: {\n    floor: \"coaching a class\",\n    goals: [\"building your base (first pull-up, push-ups, core)\", \"skills like muscle-ups, handstands or levers\", \"joint prep and mobility\"],\n    look: \"we check your pulling and pushing strength, your shoulder and wrist prep, and pick the right progressions for you\",\n  },\n  rehab: {\n    floor: \"with a patient\",\n    goals: [\"pain or an injury right now\", \"getting back to your sport after an injury or surgery\", \"staying healthy and performing\"],\n    look: \"it's a full 1-on-1 evaluation with \" + CFG.coach + \", no insurance runaround and no rushing between patients\",\n  },\n}[CFG.style] || null;\n\nconst RED_FLAG = \"If this is a brand-new injury with severe pain, numbness, or you can't put weight on it, please get checked by a doctor or urgent care first.\";\n\nconst COPY = {\n  textBack: (n) => `Hey ${n}, it's ${CFG.agent} with ${CFG.studio}. Sorry we missed you, ${CFG.coach} is ${STYLE.floor} right now. What's bringing you in: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  formBack: (n) => `Hey ${n}, ${CFG.agent} here with ${CFG.studio}. Got your message! Quick q so we point you right: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  book: (n) => `Got it${n === \"there\" ? \"\" : \", \" + n}. Everyone starts with a 1-on-1 ${CFG.assessment} with ${CFG.coach}: ${STYLE.look}. ${CFG.priceLine}. Grab a time here: ${CFG.bookingLink}`,\n  price: (n) => `Good question, ${n}. Programs depend on what you need, so ${CFG.coach} lays out options after your ${CFG.assessment}. ${CFG.priceLine}. Times are here: ${CFG.bookingLink}`,\n  info: () => `We're at ${CFG.address}. Hours: ${CFG.hours}. The best first step is a ${CFG.assessment}: ${CFG.bookingLink}`,\n  confirm: (n, t) => `You're booked, ${n} ✅ ${CFG.assessment} with ${CFG.coach} on ${t} at ${CFG.studio} (${CFG.address}). Wear clothes you can move in. Reply here if anything changes.`,\n  r24: (n, t) => `Hey ${n}, reminder: your ${CFG.assessment} with ${CFG.coach} is coming up: ${t}. Reply YES to confirm, or reply here if you need to move it.`,\n  r2: (n, t) => `See you soon, ${n}! ${CFG.assessment} at ${t}. ${CFG.address}. Show up 5 min early so you're not rushed.`,\n  noShow: (n) => `Hey ${n}, we missed you today! No stress, life happens. Want to grab a new time? ${CFG.bookingLink}`,\n  showed: (n) => `Hey ${n}, ${CFG.coach} here. How's your body feeling after the ${CFG.assessment}? Want me to hold your spot to start the plan we talked about? Reply YES and I'll set it up.`,\n};\n\n// Lane 3: Instagram DM → ManyChat \"External Request\" → here. Returns a ManyChat v2 dynamic block.\n// Rule-based on purpose: predictable, no medical advice, no made-up prices.\nconst b = $input.first().json.body || {};\nconst text = String(b.text || b.last_input_text || \"\").trim();\nconst t = text.toLowerCase();\nconst n = first(b.first_name || b.name);\nconst ig = String(b.ig_username || b.username || \"\").replace(/^@/, \"\");\nconst phone = e164(b.phone);\nconst key = phone || (ig ? \"ig:\" + ig : \"ig:\" + (b.subscriber_id || \"unknown\"));\n\nconst PAIN = /(pain|hurt|injur|sore|tight|stiff|knee|back|hip|shoulder|ankle|hamstring|achilles|acl|meniscus|surgery|rehab|plantar|sciatica)/;\nconst PERF = /(vert|vertical|jump|dunk|speed|faster|sprint|40|combine|recruit|season|athlete|explosive|plyo)/;\nconst SKILL = /(muscle.?up|handstand|planche|lever|pull.?up|calisthenics|skill|l.?sit|dips?)/;\nconst PRICE = /(price|pricing|cost|how much|rates?|membership|\\$)/;\nconst INFO = /(where|address|location|hours|open)/;\nconst RED = /(can'?t (walk|bear|put weight)|numb|tingl|severe|swollen|popped|just happened)/;\n\nlet intent = \"goal\", msg;\nif (PRICE.test(t)) { intent = \"price\"; msg = COPY.price(n); }\nelse if (INFO.test(t)) { intent = \"info\"; msg = COPY.info(); }\nelse if (PAIN.test(t)) {\n  intent = \"pain\";\n  msg = `That's exactly what we work on, ${n}. We won't guess over DM though. ${COPY.book(n).replace(/^Got it[^.]*\\. /, \"\")}` + (RED.test(t) ? \"\\n\\n\" + RED_FLAG : \"\");\n}\nelse if (PERF.test(t) || SKILL.test(t)) { intent = PERF.test(t) ? \"performance\" : \"skill\"; msg = COPY.book(n); }\nelse msg = `Hey ${n}! What are you after: ${STYLE.goals.map((g, i) => `(${i + 1}) ${g}`).join(\", \")}? Just reply with the number.`;\nif (/^\\s*[123]\\s*$/.test(t)) { intent = \"goal_\" + t.trim(); msg = COPY.book(n); }\n\nconst hot = [\"price\", \"pain\", \"performance\", \"skill\"].includes(intent) || intent.startsWith(\"goal_\");\nreturn [{ json: {\n  response: { version: \"v2\", content: { type: \"instagram\", messages: [{ type: \"text\", text: msg }], actions: [], quick_replies: [] } },\n  lead_key: key, phone: phone || \"\", name: b.first_name || b.name || \"\", ig_username: ig, source: \"instagram_dm\",\n  stage: hot ? \"booking_sent\" : \"qualifying\", goal: intent, notes: text.slice(0, 300), created_at: now(), updated_at: now(),\n  ownerAlert: hot ? `📩 IG DM from @${ig || \"?\"} (${intent}): \"${text.slice(0, 160)}\". Assessment link sent.` : \"\",\n}}];\n"
+      }
+    },
+    {
+      "id": "5b4a9ebd-7f5d-4e80-9eea-918ebf472191",
+      "name": "Reply to ManyChat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        920
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "91b4ac75-9f2f-4855-8bf7-5916c587e2bd",
+      "name": "Hot DM?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1060
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "5e9b1654-e1b8-46ce-90ff-30a025165b0c",
+              "leftValue": "={{ $json.ownerAlert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "65da41a6-b400-4b26-89e1-13363c6b29f8",
+      "name": "Alert Coach (DM)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        680,
+        1060
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "__OWNER_CELL__",
+        "message": "={{ $json.ownerAlert }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (studio subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b768e6a0-c6cc-44d9-bdc0-13df826d19ed",
+      "name": "Log DM Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        1220
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_key": "={{ $json.lead_key }}",
+            "phone": "={{ $json.phone }}",
+            "stage": "={{ $json.stage }}",
+            "updated_at": "={{ $now.toISO() }}",
+            "name": "={{ $json.name }}",
+            "ig_username": "={{ $json.ig_username }}",
+            "source": "instagram_dm",
+            "goal": "={{ $json.goal }}",
+            "notes": "={{ $json.notes }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [
+            "lead_key"
+          ],
+          "schema": [
+            {
+              "id": "lead_key",
+              "displayName": "lead_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ig_username",
+              "displayName": "ig_username",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "goal",
+              "displayName": "goal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "ba1fee20-5f4b-44ec-9d46-d92ee48d1437",
+      "name": "Lane 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        1420
+      ],
+      "parameters": {
+        "content": "## 4 · Assessment Booked\nCal.com webhook (Booking Created / Rescheduled / Cancelled) → /mv-booking.\nRequire the phone field on the Cal.com event type.\nConfirmation text + coach alert + **Bookings** row + lead stage = booked.",
+        "width": 400,
+        "height": 240,
+        "color": 4
+      }
+    },
+    {
+      "id": "6e7349a8-bf49-469a-959e-53fd7f236499",
+      "name": "Booking (Cal.com)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        1560
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mv-booking",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "3fe2a9e5-cec9-4e70-8145-7bc0becde6ec"
+    },
+    {
+      "id": "427dbdac-1ce7-4d5a-9d5e-b5dd69f038bc",
+      "name": "Booking Brain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        1560
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- Shared config + copy (prepended to every Code node by build.js) ----\nconst CFG = {\n  studio: \"__STUDIO_NAME__\",\n  agent: \"__AGENT_NAME__\",               // the front-desk name, e.g. Sarah\n  coach: \"__COACH_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",           // E.164\n  style: \"__STYLE__\",                    // movement | performance | calisthenics | rehab\n  assessment: \"__ASSESSMENT_NAME__\",     // e.g. \"Movement Assessment\"\n  priceLine: \"__PRICE_LINE__\",           // e.g. \"It's $75 and it comes off your first month if you join\"\n  bookingLink: \"__BOOKING_LINK__\",\n  address: \"__STUDIO_ADDRESS__\",\n  hours: \"__HOURS_LINE__\",               // e.g. \"Mon–Fri 6am–8pm, Sat 8am–12pm\"\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"),\n  tz: \"America/New_York\",\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\nconst when = (iso) => new Date(iso).toLocaleString(\"en-US\", { timeZone: CFG.tz, weekday: \"short\", month: \"short\", day: \"numeric\", hour: \"numeric\", minute: \"2-digit\" });\n\n// What the assessment actually is, in each style's own language.\nconst STYLE = {\n  movement: {\n    floor: \"on the floor coaching\",\n    goals: [\"pain or stiffness you want gone\", \"moving better and feeling more athletic\", \"just getting started\"],\n    look: \"we watch how you move: your feet, hips, posture and how your fascia is loading, then build your plan from that\",\n  },\n  performance: {\n    floor: \"on the turf with athletes\",\n    goals: [\"more speed or a higher vertical\", \"getting ready for the season\", \"coming back from an injury\"],\n    look: \"we test your sprint mechanics, your jump and landing, and where you're leaking force, then build your plan from that\",\n  },\n  calisthenics: {\n    floor: \"coaching a class\",\n    goals: [\"building your base (first pull-up, push-ups, core)\", \"skills like muscle-ups, handstands or levers\", \"joint prep and mobility\"],\n    look: \"we check your pulling and pushing strength, your shoulder and wrist prep, and pick the right progressions for you\",\n  },\n  rehab: {\n    floor: \"with a patient\",\n    goals: [\"pain or an injury right now\", \"getting back to your sport after an injury or surgery\", \"staying healthy and performing\"],\n    look: \"it's a full 1-on-1 evaluation with \" + CFG.coach + \", no insurance runaround and no rushing between patients\",\n  },\n}[CFG.style] || null;\n\nconst RED_FLAG = \"If this is a brand-new injury with severe pain, numbness, or you can't put weight on it, please get checked by a doctor or urgent care first.\";\n\nconst COPY = {\n  textBack: (n) => `Hey ${n}, it's ${CFG.agent} with ${CFG.studio}. Sorry we missed you, ${CFG.coach} is ${STYLE.floor} right now. What's bringing you in: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  formBack: (n) => `Hey ${n}, ${CFG.agent} here with ${CFG.studio}. Got your message! Quick q so we point you right: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  book: (n) => `Got it${n === \"there\" ? \"\" : \", \" + n}. Everyone starts with a 1-on-1 ${CFG.assessment} with ${CFG.coach}: ${STYLE.look}. ${CFG.priceLine}. Grab a time here: ${CFG.bookingLink}`,\n  price: (n) => `Good question, ${n}. Programs depend on what you need, so ${CFG.coach} lays out options after your ${CFG.assessment}. ${CFG.priceLine}. Times are here: ${CFG.bookingLink}`,\n  info: () => `We're at ${CFG.address}. Hours: ${CFG.hours}. The best first step is a ${CFG.assessment}: ${CFG.bookingLink}`,\n  confirm: (n, t) => `You're booked, ${n} ✅ ${CFG.assessment} with ${CFG.coach} on ${t} at ${CFG.studio} (${CFG.address}). Wear clothes you can move in. Reply here if anything changes.`,\n  r24: (n, t) => `Hey ${n}, reminder: your ${CFG.assessment} with ${CFG.coach} is coming up: ${t}. Reply YES to confirm, or reply here if you need to move it.`,\n  r2: (n, t) => `See you soon, ${n}! ${CFG.assessment} at ${t}. ${CFG.address}. Show up 5 min early so you're not rushed.`,\n  noShow: (n) => `Hey ${n}, we missed you today! No stress, life happens. Want to grab a new time? ${CFG.bookingLink}`,\n  showed: (n) => `Hey ${n}, ${CFG.coach} here. How's your body feeling after the ${CFG.assessment}? Want me to hold your spot to start the plan we talked about? Reply YES and I'll set it up.`,\n};\n\n// Lane 4: Cal.com webhook (BOOKING_CREATED / RESCHEDULED / CANCELLED) or a generic JSON booking.\nconst b = $input.first().json.body || {};\nconst p = b.payload || b;\nconst trig = String(b.triggerEvent || b.event || \"BOOKING_CREATED\").toUpperCase();\nconst att = (p.attendees && p.attendees[0]) || {};\nconst r = p.responses || {};\nconst val = (x) => (x && typeof x === \"object\" ? x.value : x);\nconst phone = e164(val(r.attendeePhoneNumber) || val(r.phone) || att.phoneNumber || p.phone || (typeof p.location === \"string\" && /^\\+?\\d[\\d\\s()-]{8,}$/.test(p.location) ? p.location : \"\"));\nconst name = att.name || val(r.name) || p.name || \"\";\nconst start = p.startTime || p.start || p.start_iso;\nconst id = String(p.uid || p.bookingId || p.id || (phone + \"|\" + start));\nconst cancelled = /CANCEL/.test(trig);\nconst t = start ? when(start) : \"your time\";\nconst minsOut = start ? (new Date(start).getTime() - Date.now()) / 60000 : 9e9;   // skip reminders the confirmation already covers\nreturn [{ json: {\n  booking_id: id, phone, name, start_iso: start || \"\", status: cancelled ? \"cancelled\" : \"booked\",\n  r24_sent: minsOut <= 26 * 60 ? \"skipped\" : \"\", r2_sent: minsOut <= 150 ? \"skipped\" : \"\", updated_at: now(),\n  smsBody: phone && !cancelled ? COPY.confirm(first(name), t) : \"\",\n  ownerAlert: cancelled ? `❌ Cancelled: ${name || phone} · ${t}` : `📅 ${/RESCHED/.test(trig) ? \"Rescheduled\" : \"New\"} ${CFG.assessment}: ${name || \"?\"} ${phone || \"(no phone)\"} · ${t}`,\n  lead_key: phone, stage: cancelled ? \"cancelled\" : \"booked\",\n}}];\n"
+      }
+    },
+    {
+      "id": "2f4d6a2c-e669-4ba3-a486-308a20648286",
+      "name": "Confirm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "605209e9-635a-42fc-8619-dc1ba9bb22d7",
+              "leftValue": "={{ $json.smsBody }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "28fb44b4-7856-4add-8f57-9e0f0c8e74b0",
+      "name": "Send Confirmation",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        680,
+        1420
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.smsBody }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (studio subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f237f819-024b-4d0a-b807-c91b625a4b0c",
+      "name": "Alert Coach (Booking)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        440,
+        1560
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "__OWNER_CELL__",
+        "message": "={{ $json.ownerAlert }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (studio subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "e408f161-d535-47e2-a174-e2dc79757a39",
+      "name": "Save Booking",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        1720
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bookings",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_id": "={{ $json.booking_id }}",
+            "phone": "={{ $json.phone }}",
+            "name": "={{ $json.name }}",
+            "start_iso": "={{ $json.start_iso }}",
+            "status": "={{ $json.status }}",
+            "r24_sent": "={{ $json.r24_sent }}",
+            "r2_sent": "={{ $json.r2_sent }}",
+            "updated_at": "={{ $json.updated_at }}"
+          },
+          "matchingColumns": [
+            "booking_id"
+          ],
+          "schema": [
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "start_iso",
+              "displayName": "start_iso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "r24_sent",
+              "displayName": "r24_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "r2_sent",
+              "displayName": "r2_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "20d53b44-0990-432f-bc3a-67c1a6be4e82",
+      "name": "Has Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        1880
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "bc232990-64a2-4382-922f-de7295968246",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b471e143-7dac-4e09-918a-594d65112aab",
+      "name": "Mark Lead Booked",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        1880
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_key": "={{ $json.lead_key }}",
+            "phone": "={{ $json.phone }}",
+            "stage": "={{ $json.stage }}",
+            "updated_at": "={{ $now.toISO() }}",
+            "name": "={{ $json.name }}"
+          },
+          "matchingColumns": [
+            "lead_key"
+          ],
+          "schema": [
+            {
+              "id": "lead_key",
+              "displayName": "lead_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    },
+    {
+      "id": "0c9c55b0-eb60-45a9-97c9-e7c2328c0dad",
+      "name": "Lane 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        2020
+      ],
+      "parameters": {
+        "content": "## 5 · Reminders\nEvery 15 min: 24h reminder (reply YES to confirm) and 2h reminder.\nSkips reminders the confirmation already covered.",
+        "width": 400,
+        "height": 200,
+        "color": 4
+      }
+    },
+    {
+      "id": "beb06d34-acac-4c27-b377-987e7a6ddf04",
+      "name": "Every 15 Min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -40,
+        2140
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "43391174-0e8c-4516-a51b-7c562e9b6bfd",
+      "name": "Read Bookings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        200,
+        2140
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bookings",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "booked"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "12de2a01-8361-4e1c-8f88-639a70bea0f4",
+      "name": "Plan Reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        2140
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- Shared config + copy (prepended to every Code node by build.js) ----\nconst CFG = {\n  studio: \"__STUDIO_NAME__\",\n  agent: \"__AGENT_NAME__\",               // the front-desk name, e.g. Sarah\n  coach: \"__COACH_FIRST_NAME__\",\n  ownerCell: \"__OWNER_CELL__\",           // E.164\n  style: \"__STYLE__\",                    // movement | performance | calisthenics | rehab\n  assessment: \"__ASSESSMENT_NAME__\",     // e.g. \"Movement Assessment\"\n  priceLine: \"__PRICE_LINE__\",           // e.g. \"It's $75 and it comes off your first month if you join\"\n  bookingLink: \"__BOOKING_LINK__\",\n  address: \"__STUDIO_ADDRESS__\",\n  hours: \"__HOURS_LINE__\",               // e.g. \"Mon–Fri 6am–8pm, Sat 8am–12pm\"\n  vapiForward: \"__VAPI_FORWARD_NUMBER__\".startsWith(\"+\"),\n  tz: \"America/New_York\",\n};\nconst first = (n) => (String(n || \"\").trim().split(/\\s+/)[0] || \"there\");\nconst e164 = (p) => { const d = String(p || \"\").replace(/\\D/g, \"\"); if (!d) return \"\"; return d.length === 10 ? \"+1\" + d : (d.length === 11 && d[0] === \"1\" ? \"+\" + d : \"+\" + d); };\nconst now = () => new Date().toISOString();\nconst when = (iso) => new Date(iso).toLocaleString(\"en-US\", { timeZone: CFG.tz, weekday: \"short\", month: \"short\", day: \"numeric\", hour: \"numeric\", minute: \"2-digit\" });\n\n// What the assessment actually is, in each style's own language.\nconst STYLE = {\n  movement: {\n    floor: \"on the floor coaching\",\n    goals: [\"pain or stiffness you want gone\", \"moving better and feeling more athletic\", \"just getting started\"],\n    look: \"we watch how you move: your feet, hips, posture and how your fascia is loading, then build your plan from that\",\n  },\n  performance: {\n    floor: \"on the turf with athletes\",\n    goals: [\"more speed or a higher vertical\", \"getting ready for the season\", \"coming back from an injury\"],\n    look: \"we test your sprint mechanics, your jump and landing, and where you're leaking force, then build your plan from that\",\n  },\n  calisthenics: {\n    floor: \"coaching a class\",\n    goals: [\"building your base (first pull-up, push-ups, core)\", \"skills like muscle-ups, handstands or levers\", \"joint prep and mobility\"],\n    look: \"we check your pulling and pushing strength, your shoulder and wrist prep, and pick the right progressions for you\",\n  },\n  rehab: {\n    floor: \"with a patient\",\n    goals: [\"pain or an injury right now\", \"getting back to your sport after an injury or surgery\", \"staying healthy and performing\"],\n    look: \"it's a full 1-on-1 evaluation with \" + CFG.coach + \", no insurance runaround and no rushing between patients\",\n  },\n}[CFG.style] || null;\n\nconst RED_FLAG = \"If this is a brand-new injury with severe pain, numbness, or you can't put weight on it, please get checked by a doctor or urgent care first.\";\n\nconst COPY = {\n  textBack: (n) => `Hey ${n}, it's ${CFG.agent} with ${CFG.studio}. Sorry we missed you, ${CFG.coach} is ${STYLE.floor} right now. What's bringing you in: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  formBack: (n) => `Hey ${n}, ${CFG.agent} here with ${CFG.studio}. Got your message! Quick q so we point you right: (1) ${STYLE.goals[0]}, (2) ${STYLE.goals[1]}, or (3) ${STYLE.goals[2]}? Reply 1, 2 or 3.`,\n  book: (n) => `Got it${n === \"there\" ? \"\" : \", \" + n}. Everyone starts with a 1-on-1 ${CFG.assessment} with ${CFG.coach}: ${STYLE.look}. ${CFG.priceLine}. Grab a time here: ${CFG.bookingLink}`,\n  price: (n) => `Good question, ${n}. Programs depend on what you need, so ${CFG.coach} lays out options after your ${CFG.assessment}. ${CFG.priceLine}. Times are here: ${CFG.bookingLink}`,\n  info: () => `We're at ${CFG.address}. Hours: ${CFG.hours}. The best first step is a ${CFG.assessment}: ${CFG.bookingLink}`,\n  confirm: (n, t) => `You're booked, ${n} ✅ ${CFG.assessment} with ${CFG.coach} on ${t} at ${CFG.studio} (${CFG.address}). Wear clothes you can move in. Reply here if anything changes.`,\n  r24: (n, t) => `Hey ${n}, reminder: your ${CFG.assessment} with ${CFG.coach} is coming up: ${t}. Reply YES to confirm, or reply here if you need to move it.`,\n  r2: (n, t) => `See you soon, ${n}! ${CFG.assessment} at ${t}. ${CFG.address}. Show up 5 min early so you're not rushed.`,\n  noShow: (n) => `Hey ${n}, we missed you today! No stress, life happens. Want to grab a new time? ${CFG.bookingLink}`,\n  showed: (n) => `Hey ${n}, ${CFG.coach} here. How's your body feeling after the ${CFG.assessment}? Want me to hold your spot to start the plan we talked about? Reply YES and I'll set it up.`,\n};\n\n// Lane 5: every 15 min. 24h + 2h reminders for booked assessments that haven't had them yet.\nconst out = [];\nconst nowMs = Date.now();\nfor (const { json: r } of $input.all()) {\n  if (!r || r.status !== \"booked\" || !r.phone || !r.start_iso) continue;\n  const mins = (new Date(r.start_iso).getTime() - nowMs) / 60000;\n  if (isNaN(mins) || mins < 0) continue;\n  const t = when(r.start_iso);\n  if (mins <= 150 && !r.r2_sent) {\n    out.push({ json: { booking_id: r.booking_id, phone: r.phone, body: COPY.r2(first(r.name), t), r24_sent: r.r24_sent || \"skipped\", r2_sent: now(), updated_at: now() } });\n  } else if (mins <= 26 * 60 && mins > 150 && !r.r24_sent) {\n    out.push({ json: { booking_id: r.booking_id, phone: r.phone, body: COPY.r24(first(r.name), t), r24_sent: now(), r2_sent: r.r2_sent || \"\", updated_at: now() } });\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "4ad543ef-68c3-44ef-9fa1-f8a247e3d908",
+      "name": "Send Reminder",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        680,
+        2060
+      ],
+      "parameters": {
+        "from": "__TWILIO_NUMBER__",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "__TWILIO_CRED_ID__",
+          "name": "Twilio (studio subaccount)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c6340439-d92f-4fb1-9383-0762f720b15c",
+      "name": "Mark Reminder Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        2220
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "__GOOGLE_SHEET_ID__",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bookings",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_id": "={{ $json.booking_id }}",
+            "r24_sent": "={{ $json.r24_sent }}",
+            "r2_sent": "={{ $json.r2_sent }}",
+            "updated_at": "={{ $json.updated_at }}"
+          },
+          "matchingColumns": [
+            "booking_id"
+          ],
+          "schema": [
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "r24_sent",
+              "displayName": "r24_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "r2_sent",
+              "displayName": "r2_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__SHEETS_CRED_ID__",
+          "name": "Google Sheets (agency)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Missed Call (Twilio Dial Action)": {
+      "main": [
+        [
+          {
+            "node": "Reply TwiML",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Form / Voice AI": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "Has Text?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert Coach (Lead)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Text?": {
+      "main": [
+        [
+          {
+            "node": "Text-Back Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inbound SMS (Twilio)": {
+      "main": [
+        [
+          {
+            "node": "Empty TwiML",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Find Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Lead": {
+      "main": [
+        [
+          {
+            "node": "SMS Brain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS Brain": {
+      "main": [
+        [
+          {
+            "node": "Has Reply?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert Coach?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Update?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Reply?": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Coach?": {
+      "main": [
+        [
+          {
+            "node": "Alert Coach (SMS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Update?": {
+      "main": [
+        [
+          {
+            "node": "Update Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram DM (ManyChat)": {
+      "main": [
+        [
+          {
+            "node": "DM Brain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DM Brain": {
+      "main": [
+        [
+          {
+            "node": "Reply to ManyChat",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hot DM?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log DM Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot DM?": {
+      "main": [
+        [
+          {
+            "node": "Alert Coach (DM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking (Cal.com)": {
+      "main": [
+        [
+          {
+            "node": "Booking Brain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Brain": {
+      "main": [
+        [
+          {
+            "node": "Confirm?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert Coach (Booking)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save Booking",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm?": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Mark Lead Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 Min": {
+      "main": [
+        [
+          {
+            "node": "Read Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Bookings": {
+      "main": [
+        [
+          {
+            "node": "Plan Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Reminders": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mark Reminder Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "pinData": {},
+  "active": false
+}

@@ -1,0 +1,17 @@
+{
+  "STUDIO_NAME": "Example Performance Lab",
+  "AGENT_NAME": "Sarah",
+  "COACH_FIRST_NAME": "Marcus",
+  "OWNER_CELL": "+19045550101",
+  "STYLE": "performance",
+  "ASSESSMENT_NAME": "Athlete Assessment",
+  "PRICE_LINE": "The assessment is $50 and it comes off your first month if you join",
+  "BOOKING_LINK": "https://cal.com/example-performance/assessment",
+  "STUDIO_ADDRESS": "123 Example Rd, Jacksonville, FL",
+  "HOURS_LINE": "Mon–Fri 6am–8pm, Sat 8am–noon",
+  "TWILIO_NUMBER": "+19045550199",
+  "VAPI_FORWARD_NUMBER": "",
+  "GOOGLE_SHEET_ID": "REPLACE_WITH_SHEET_ID",
+  "TWILIO_CRED_ID": "REPLACE",
+  "SHEETS_CRED_ID": "REPLACE"
+}
